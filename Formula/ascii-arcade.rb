@@ -8,7 +8,7 @@
 class AsciiArcade < Formula
   desc "Thirty-three games for the terminal, drawn in truecolor half-block pixels"
   homepage "https://github.com/matthiaw/ascii-arcade"
-  url "https://github.com/matthiaw/ascii-arcade.git", tag: "v1.21.0"
+  url "https://github.com/matthiaw/ascii-arcade.git", tag: "v1.22.0"
   license "MIT"
   head "https://github.com/matthiaw/ascii-arcade.git", branch: "main"
 
