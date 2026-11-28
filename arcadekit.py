@@ -989,6 +989,7 @@ ACCENTS = {  # (top, bottom) of each game's title gradient
     "PUCKSLIDE": ((120, 230, 255), (255, 110, 80)),
     "PROPWASH": ((255, 224, 130), (90, 160, 230)),
     "FUSEYARD": ((255, 214, 120), (232, 92, 52)),
+    "FLAGSTORM": ((140, 220, 255), (236, 72, 64)),
 }
 
 

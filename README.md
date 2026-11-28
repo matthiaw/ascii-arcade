@@ -1,10 +1,10 @@
 # ASCII ARCADE
 
-![The ASCII ARCADE start screen: all thirty-two games playing at once](docs/screenshots/start.gif)
+![The ASCII ARCADE start screen: all thirty-three games playing at once](docs/screenshots/start.gif)
 
 A little collection of games for the terminal. Start the launcher: the start screen shows all games playing at once
 (Enter starts the highlighted one, any other key opens the menu). Pick a game with the arrow keys (or its number:
-1-32, two digits typed quickly one after the other), press Enter. When the game ends you are back in the menu.
+1-33, two digits typed quickly one after the other), press Enter. When the game ends you are back in the menu.
 
 ```sh
 python3 arcade.py
@@ -65,13 +65,14 @@ Every game has an **Auto mode** entry on its title screen: the real game plays i
 or `A` in a run; SKYSHOT: CPU against CPU). Space pauses, `+` / `-` change the speed (x0.25 to x8), Esc stops.
 Auto runs never enter the high-score list.
 
-The pause menu always reads: Esc / P / Enter continue, ? help, M sound on / off, V view, Q quit. No game ends on a single stray key.
+The pause menu always reads: Esc / P / Enter continue, ? help, M sound on / off, V view, R font size (finer
+pixels, see below), Q quit. No game ends on a single stray key.
 
 ## LAN games
 
 Every game for more than one person can also be played at several computers in the same network (LAN or WLAN):
-SKYSHOT, LIGHTKEEPER (co-op), WEFTWAR (2 to 4), PEBBLEPUTT (2 to 4), PUCKSLIDE and FUSEYARD (1 to 4, see
-[its section](#fuseyard-keys), it has Host and Join right on its title). On the title screen pick `LAN game`, type
+SKYSHOT, LIGHTKEEPER (co-op), WEFTWAR (2 to 4), PEBBLEPUTT (2 to 4), PUCKSLIDE, FLAGSTORM (2 to 4, bots fill the
+teams) and FUSEYARD (1 to 4, see [its section](#fuseyard-keys), it has Host and Join right on its title). On the title screen pick `LAN game`, type
 your name once (it is kept for every game), then:
 
 * `Host a LAN game`: this computer runs the game. The lobby shows its address and who has joined; Enter starts as
@@ -119,7 +120,8 @@ launcher suggests it until you have chosen once.
 Press **R** in the launcher to make the terminal's font smaller while the arcade runs: **fine** (75 % of your
 font size), **finer** (55 %), back to **normal**. The window keeps its size on screen and gets more character
 cells, so every game draws with more detail. When you quit the arcade the font and window are put back. The
-level is remembered and used again at the next start (also: `arcade --zoom normal|fine|finer`).
+level is remembered and used again at the next start (also: `arcade --zoom normal|fine|finer`). Inside a game,
+`R` in the pause menu (EMBERFALL: the game menu) switches the font the same way, right away.
 
 | Terminal | What it needs |
 |---|---|
@@ -199,6 +201,7 @@ No dependencies: Python 3 on macOS or Linux (on Windows use WSL). Best in WezTer
 | **SPANWORK** | A bridge builder with real physics: join the anchors with road, wood, steel and cable on a one-metre grid within a budget, then send the traffic across. Every joint has mass, every beam the stiffness, weight, strength and price of its material; loads show from green to red and beams snap past their limit in tension or compression. Eight crossings: wider gaps, a stepping stone, a van, a convoy, cable towers, a truck, a long haul. | 60x22+ |
 | **PROPWASH** | A vertical-scrolling shooter with propeller planes: fly the Kestrel over six stages (a strait full of islands, a harbour town, the top of the cloud deck, a desert, snowy mountains, a night storm at sea) against diving fighter formations, bombers, gunboats, tanks and flak. Five gun levels, wingmen, medals that climb in value, red squadrons, a roll and bombs; a midboss and a boss of several parts in every stage. Easy / normal / hard, stage select. | 70x22+ |
 | **FUSEYARD** | Fuse-pot duels in a walled yard for 1 to 4 people: drop clay pots that burst in a cross, burn the crates and grab what they hid (more pots, longer blasts, boots, kick, a ward, the curse that jumps from tinker to tinker); the last one standing wins the round, and late in a round the walls close in. One or two players at one keyboard with the computer filling the other places (easy / normal / hard), or a LAN party: one player hosts, the others join over the LAN or WLAN. Four yards, first to 1, 2, 3 or 5. | 70x22+ |
+| **FLAGSTORM** | Capture the flag in a sci-fi arena, first person: two teams, two flags. Grab the enemy flag in their base and carry it home - a capture counts only while your own flag is at home; whoever is shot drops the flag, and touching your own dropped flag sends it home. Pulse rifle, scattergun, arc lance and plasma launcher lie around with health and armour. 1 to 4 a side against bots (easy / normal / hard), or 2 to 4 people over the LAN with bots in the empty places. Three arenas, and your own as text files (see [FLAGSTORM keys](#flagstorm-keys)). | 60x22+ |
 
 ## Screenshots
 
@@ -226,8 +229,8 @@ No dependencies: Python 3 on macOS or Linux (on Windows use WSL). Best in WezTer
 | **HEATHSHOT** | **BREAKROOM** | **SPANWORK** |
 | <img src="docs/screenshots/solace.png" alt="SOLACE" width="260"> | <img src="docs/screenshots/underhold.png" alt="UNDERHOLD" width="260"> | <img src="docs/screenshots/puckslide.png" alt="PUCKSLIDE" width="260"> |
 | **SOLACE** | **UNDERHOLD** | **PUCKSLIDE** |
-| <img src="docs/screenshots/propwash.png" alt="PROPWASH" width="260"> | <img src="docs/screenshots/fuseyard.png" alt="FUSEYARD" width="260"> | |
-| **PROPWASH** | **FUSEYARD** | |
+| <img src="docs/screenshots/propwash.png" alt="PROPWASH" width="260"> | <img src="docs/screenshots/fuseyard.png" alt="FUSEYARD" width="260"> | <img src="docs/screenshots/flagstorm.png" alt="FLAGSTORM" width="260"> |
+| **PROPWASH** | **FUSEYARD** | **FLAGSTORM** |
 
 The pictures come straight from the games' own canvases: `python3 scripts/screenshots.py` renders them again
 (needs Pillow).
@@ -849,6 +852,56 @@ uses TCP port 47290 (the next free one up to 47299) and UDP port 47291 for findi
 asks whether Python may accept incoming connections, allow it on the host. Wins of whole matches against the
 computer are counted per difficulty.
 
+## FLAGSTORM keys
+
+| Key | |
+|---|---|
+| `W` / `S`, Up / Down | move forward / back |
+| `A` / `D` | step sideways |
+| Left / Right | turn |
+| Space (or `F`) | fire |
+| `1` `2` `3` `4` / `Q` | pulse rifle, scattergun, arc lance, plasma launcher / the next one you carry |
+| Tab | score board |
+| Esc / `P` | pause menu (`R` there: font size for finer pixels) |
+| `?` | help |
+
+Two teams, RED and BLUE, each with a flag on a glowing pad in its base (a column of light marks every flag that
+lies anywhere). Touch the enemy flag to take it, carry it to your own pad: a capture counts only while your own
+flag is at home. Whoever is shot drops the flag where they fell; touching your own dropped flag sends it home
+at once, otherwise it goes home by itself after 20 seconds. Everyone respawns after three seconds at their team's
+spawn points, shielded for a moment. The pulse rifle is always there and refills slowly; the scattergun (close),
+the arc lance (one heavy beam, far) and the plasma launcher (a slow orb that bursts, also for its owner) lie in
+the arena with health (`+`) and armour (`*`, takes two thirds of the damage). First to 1, 3 or 5 captures, or
+the better team after 5, 10 or 15 minutes. The minimap shows your team, the flags and any enemy carrying one.
+
+On the title: `Arena`, `Teams` (1 to 4 a side; bots fill every place nobody takes), `Bots` (easy / normal /
+hard) and `Win at`. Over the LAN (2 to 4 people) the players alternate between the teams in the order they
+joined; the host's computer runs the match and draws every player's picture (the guests' pictures at most about
+160x100 pixels, scaled up), so the host should be the fastest computer.
+
+**Your own arenas** are plain text files in `~/.ascii_arcade_maps/flagstorm/`, one `.txt` each; they show up
+in the arena list next to the built-in ones (over the LAN only the host needs the file).
+`python3 flagstorm.py --maps` lists them with the map key, `--new-map "Name"` writes a small arena to start
+from, `--check-map FILE` says what is wrong with one. A file looks like this:
+
+```
+name: Small Yard
+author: you
+---
+######################
+#xxxxx#........#ooooo#
+#r...x...+......o...b#
+#..R......*.......B..#
+#r...x...+......o...b#
+#xxxxx#........#ooooo#
+######################
+```
+
+`#` hull wall, `=` wall with a light strip, `%` energy glass, `x` / `o` red / blue team wall, a space is solid
+rock; `.` floor, `R` / `B` the red / blue flag base (exactly one each), `r` / `b` spawn points (at least one
+each), `+` health, `*` armour, `S` scattergun, `L` arc lance, `P` plasma launcher; lines starting with `;` are
+comments. Up to 80 x 80 cells; every base and spawn point must be reachable.
+
 ## Versions and releases
 
 Versioning is automatic: every push to `main` that changes the games becomes a release
@@ -879,7 +932,7 @@ change and share the games freely, as long as the copyright notice stays in.
 | `arcadekit.py` | shared toolkit: raw terminal input (with held keys via the kitty keyboard protocol, and the mouse), half-block pixel canvas with the ASCII views, block font, high scores |
 | `arcadesound.py` | the sound engine: synthesized effects, played without waiting |
 | `arcadenet.py` | LAN play: the host's server, the beacon that finds games, the lobby and join screens, pictures and keys over the wire |
-| `stackfall.py`, `depthwell.py`, `deepcall.py`, `lightkeeper.py`, `skyshot.py`, `nightdrive.py`, `orbital.py`, `leafling.py`, `glimmer.py`, `sporefield.py`, `scaffold.py`, `voidlance.py`, `heathshot.py`, `breakroom.py`, `spanwork.py`, `solace.py`, `underhold.py`, `puckslide.py`, `propwash.py`, `fuseyard.py` | the games written for the arcade (use `arcadekit.py`) |
+| `stackfall.py`, `depthwell.py`, `deepcall.py`, `lightkeeper.py`, `skyshot.py`, `nightdrive.py`, `orbital.py`, `leafling.py`, `glimmer.py`, `sporefield.py`, `scaffold.py`, `voidlance.py`, `heathshot.py`, `breakroom.py`, `spanwork.py`, `solace.py`, `underhold.py`, `puckslide.py`, `propwash.py`, `fuseyard.py`, `flagstorm.py` | the games written for the arcade (use `arcadekit.py`) |
 | `hoverdrift.py`, `emberfall.py`, `blockfire.py` | HOVERDRIFT, EMBERFALL and BLOCKFIRE (they run on their own and do not need `arcadekit.py`) |
 | `extras/emberfall-art/` | the source images and tools behind EMBERFALL's pictures (not in the Homebrew package) |
 | `VERSION` | the current version (written by the release workflow) |

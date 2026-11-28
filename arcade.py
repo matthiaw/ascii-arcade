@@ -148,6 +148,10 @@ GAMES = [
          info=["Drop fuse pots, burn crates, grab what they hid;", "last tinker standing wins. One or two at a",
                "keyboard, or host / join over the LAN (WLAN)."],
          keys="WASD / arrows walk   Space drop   Esc pause", size=(70, 22), score="fuseyard"),
+    dict(file="flagstorm.py", name="FLAGSTORM", tag="capture the flag in a sci-fi arena, up to 4 over the LAN",
+         info=["First person, two teams, two flags: grab theirs,", "bring it home. Four weapons, bots on three",
+               "levels, three arenas plus your own map files."],
+         keys="WASD move   arrows turn   Space fire   1-4 weapon", size=(60, 22), score="flagstorm"),
 ]
 GENRE = {"hoverdrift.py": "flight", "emberfall.py": "role-playing", "blockfire.py": "shooter", "deepcall.py": "exploration",
          "lightkeeper.py": "action", "skyshot.py": "artillery", "nightdrive.py": "racing", "orbital.py": "puzzle",
@@ -158,7 +162,8 @@ GENRE = {"hoverdrift.py": "flight", "emberfall.py": "role-playing", "blockfire.p
          "thatchwold.py": "settlement", "fenmark.py": "logic puzzles", "heathshot.py": "shooting gallery",
          "breakroom.py": "rage room", "spanwork.py": "bridge builder",
          "solace.py": "patience", "underhold.py": "roguelike", "puckslide.py": "air hockey",
-         "propwash.py": "vertical shooter", "fuseyard.py": "maze duel"}
+         "propwash.py": "vertical shooter", "fuseyard.py": "maze duel",
+         "flagstorm.py": "arena shooter"}
 HIDDEN = set(load_settings().get("hidden", []))     # files of games the player took off the list
 
 
@@ -443,7 +448,8 @@ THUMBS = {"nightdrive.py": thumb_night, "orbital.py": thumb_orbital, "leafling.p
           "heathshot.py": thumb_demo("heathshot"), "breakroom.py": thumb_demo("breakroom"),
           "spanwork.py": thumb_demo("spanwork"), "solace.py": thumb_demo("solace"),
           "underhold.py": thumb_demo("underhold"), "puckslide.py": thumb_demo("puckslide"),
-          "propwash.py": thumb_demo("propwash"), "fuseyard.py": thumb_demo("fuseyard")}
+          "propwash.py": thumb_demo("propwash"), "fuseyard.py": thumb_demo("fuseyard"),
+          "flagstorm.py": thumb_demo("flagstorm")}
 
 
 
@@ -481,6 +487,8 @@ def record_line(g):
         times = {k[:-5]: v for k, v in rec.items() if k.endswith(" time")}
         best = ", ".join("%s %d:%02d" % (k, v // 60, v % 60) for k, v in sorted(times.items())[:3])
         return "best: %d games won%s" % (wins, (", " + best) if best else "")
+    if g["score"] == "flagstorm":
+        return "wins vs bots: " + ", ".join("%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec)
     if g["score"] == "puckslide":
         return "wins vs computer: " + ", ".join("%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec)
     if g["score"] == "spanwork":
