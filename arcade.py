@@ -45,7 +45,7 @@ GAMES = [
     dict(file="blockfire.py", name="BLOCKFIRE", tag="first-person arena shooter",
          info=["The arena is sealed and the combat bots keep", "coming in waves: drones, sentinels, brutes.",
                "Textured 3D, lit floors, pixel-art robots."],
-         keys="W/S move   A/D strafe   arrows turn   Space fire", size=(60, 18)),
+         keys="W/S move   A/D strafe   arrows/mouse turn   Space fire", size=(60, 18)),
     dict(file="deepcall.py", name="DEEPCALL", tag="a submarine alone in the dark",
          info=["Only your sonar shows the trench - and every", "ping can be heard. Find air, salvage and the",
                "Source at the bottom. Keep the deep quiet."],
@@ -151,7 +151,7 @@ GAMES = [
     dict(file="flagstorm.py", name="FLAGSTORM", tag="capture the flag in a sci-fi arena, up to 4 over the LAN",
          info=["First person, two teams, two flags: grab theirs,", "bring it home. Four weapons, bots on three",
                "levels, three arenas plus your own map files."],
-         keys="WASD move   arrows turn   Space fire   1-4 weapon", size=(60, 22), score="flagstorm"),
+         keys="WASD move   arrows/mouse turn   Space fire   1-4 weapon", size=(60, 22), score="flagstorm"),
 ]
 GENRE = {"hoverdrift.py": "flight", "emberfall.py": "role-playing", "blockfire.py": "shooter", "deepcall.py": "exploration",
          "lightkeeper.py": "action", "skyshot.py": "artillery", "nightdrive.py": "racing", "orbital.py": "puzzle",
@@ -427,13 +427,31 @@ def thumb_demo(module):
         dt = min(0.1, max(0.0, t - d[1]))
         d[1] = t
         rows = (h + 1) // 2
-        try:
-            sub = d[0].scene(w, rows, dt)
-        except Exception:          # too small for this game's scene: draw it bigger and shrink it into the box
-            bw, br = max(w, 48), max(rows, 16)
-            big = d[0].scene(bw, br, 0.0)
+        big = None
+        if len(d) < 3:
+            try:
+                sub = d[0].scene(w, rows, dt)
+            except Exception:      # too small for this game's scene: find a bigger size it can draw (kept)
+                for k in (1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0):
+                    bw, br = int(w * k + 0.5), int(rows * k + 0.5)
+                    try:
+                        big = d[0].scene(bw, br, dt)
+                    except Exception:
+                        continue
+                    d.append(k)
+                    break
+                if big is None:
+                    raise
+        else:
+            bw, br = int(w * d[2] + 0.5), int(rows * d[2] + 0.5)
+            try:
+                big = d[0].scene(bw, br, dt)
+            except Exception:      # the box changed size: look for a working size again next time
+                del d[2:]
+                raise
+        if big is not None:        # shrink the bigger picture into the box
             sub = Canvas(w, rows)
-            sub.px = [[big.px[min(big.H - 1, int((yy + 0.5) * big.H / (rows * 2)))][min(big.W - 1, int((xx + 0.5) * bw / w))]
+            sub.px = [[big.px[min(big.H - 1, int((yy + 0.5) * big.H / (rows * 2)))][min(big.W - 1, int((xx + 0.5) * big.W / w))]
                        for xx in range(w)] for yy in range(rows * 2)]
         blit_scene(cv, x, y, w, h, sub)
     return thumb
@@ -557,7 +575,7 @@ def render(cols, rows, sel, t, note, help_=False, all_=False):
     cv.center(top, "a little game collection for your terminal", (180, 180, 204))
     # list on the left, preview and details on the right
     lw = 46 if cols >= 116 else 40 if cols >= 96 else 34
-    tw2 = min(60, cols - lw - 8)
+    tw2 = min(60 + max(0, cols - 140) * 3 // 4, cols - lw - 8)   # a big window (a small font): a bigger preview
     lx = max(2, (cols - lw - tw2 - 4) // 2)
     rx = lx + lw + 4
     ly = top + 3 if rows >= 30 else top + 2
@@ -597,7 +615,7 @@ def render(cols, rows, sel, t, note, help_=False, all_=False):
     g = GAMES[sel]
     acc = accent(g)
     list_bot = ly + min(n, fit) * step - (1 if step > 2 else 0)
-    th = max(8, min(2 * (rows - ly - 11), 30, tw2 * 9 // 16 * 2 // 2))
+    th = max(8, min(2 * (rows - ly - 11), 30 if tw2 <= 60 else tw2 * 9 // 16, tw2 * 9 // 16 * 2 // 2))
     if tw2 >= 20:
         THUMBS[g["file"]](cv, rx, ly * 2, tw2, th, t)
         cv.frame(rx - 1, ly * 2 - 1, tw2 + 2, th + 2, shade(acc, 0.7))

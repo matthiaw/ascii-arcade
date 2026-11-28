@@ -508,6 +508,117 @@ class MouseTerminal(Terminal):
         return out
 
 
+MOUSE_FOCUS_RE = re.compile(r"\x1b\[<(\d+);(\d+);(\d+)([Mm])|\x1b\[([IO])")
+
+
+def mouse_kind(b, release):
+    if b & 64:
+        return "wheelup" if b & 1 == 0 else "wheeldown"
+    if b & 32:
+        return "move"
+    if release:
+        return "up"
+    return ("left", "middle", "right", "move")[b & 3]
+
+
+class MouseKeyTerminal(KeyTerminal):
+    """KeyTerminal (held keys with the kitty protocol) plus the mouse and window focus, for the first-person
+    games: events() as in KeyTerminal, the mouse in take_mouse() as in MouseTerminal, plus ('focusout', None,
+    None) when the window loses the focus. While a game reads the mouse the terminal also stops turning the scroll
+    wheel or the trackpad into arrow keys (which came out backwards with natural scrolling).
+    ARCADE_NO_MOUSE=1 leaves the mouse to the terminal."""
+
+    def __enter__(self):
+        super().__enter__()
+        self.mouse = []
+        self.has_mouse = not os.environ.get("ARCADE_NO_MOUSE")
+        if self.has_mouse:
+            self.write("\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?1004h")
+        return self
+
+    def __exit__(self, *exc):
+        if getattr(self, "has_mouse", False):
+            self.write("\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1000l")
+        return super().__exit__(*exc)
+
+    def take_mouse(self):
+        m, self.mouse = self.mouse, []
+        return m
+
+    def parse(self, data):
+        rest, pos = [], 0
+        for m in MOUSE_FOCUS_RE.finditer(data):
+            rest.append(data[pos:m.start()])
+            pos = m.end()
+            if m.group(5):
+                if m.group(5) == "O":
+                    self.mouse.append(("focusout", None, None))
+                continue
+            b, col, row = int(m.group(1)), int(m.group(2)) - 1, int(m.group(3)) - 1
+            self.mouse.append((mouse_kind(b, m.group(4) == "m"), col, row))
+        rest.append(data[pos:])
+        del self.mouse[:-256]                 # nobody read them: keep the newest only
+        return KeyTerminal.parse(self, "".join(rest))
+
+
+class MouseLook:
+    """Mouse look for the first-person games: moving the mouse turns (to the right: to the right), resting it in
+    the outer columns keeps turning (a terminal cannot move the pointer back), the left button fires while held,
+    the wheel and the right button change the weapon.
+
+        look = MouseLook()
+        turn = look.feed(term.take_mouse(), cols) + look.edge_turn(dt)     # radians, add to the view angle
+        look.fire, look.take_wheel()                                       # held? / +-steps since last call
+    """
+    SPAN = 2.4          # radians for a move across the whole window
+    EDGE = 2.6          # radians per second at the very edge
+
+    def __init__(self):
+        self.last = None
+        self.edge = 0.0
+        self.fire = False
+        self.wheel = 0
+        self.used = False
+
+    def feed(self, events, cols):
+        turn = 0.0
+        for kind, col, row in events:
+            if kind == "focusout":
+                self.last, self.edge, self.fire = None, 0.0, False
+                continue
+            self.used = True
+            if kind == "wheelup":
+                self.wheel -= 1
+                continue
+            if kind == "wheeldown":
+                self.wheel += 1
+                continue
+            if kind == "left":
+                self.fire = True
+            elif kind == "up":
+                self.fire = False
+            elif kind == "right":
+                self.wheel += 1
+            if self.last is not None and kind == "move":
+                turn += (col - self.last) * self.SPAN / max(20, cols)
+            self.last = col
+            z = max(2.0, cols * 0.07)
+            if col < z:
+                self.edge = -(1 - col / z)
+            elif col > cols - 1 - z:
+                self.edge = (col - (cols - 1 - z)) / z
+            else:
+                self.edge = 0.0
+        return turn
+
+    def edge_turn(self, dt):
+        return self.edge * self.EDGE * dt
+
+    def take_wheel(self):
+        w, self.wheel = self.wheel, 0
+        return w
+
+
 # =============================================================================================
 # Canvas: two pixels per character cell (upper half block), text drawn on top
 # =============================================================================================

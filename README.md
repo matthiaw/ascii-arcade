@@ -171,7 +171,7 @@ No dependencies: Python 3 on macOS or Linux (on Windows use WSL). Best in WezTer
 |---|---|---|
 | **HOVERDRIFT** | Glide over endless voxel landscapes. Four vehicles (hovercraft, jet, hover tank, saucer), six worlds (meadows, ice, desert, volcano planet, Planet Xeno, crystal moon), six weapons. | 40x12+ |
 | **EMBERFALL** | A party role-playing adventure: create a hero, recruit companions, fight turn by turn with d20 rules, descend beneath the Ashpeaks. | 70x22+ |
-| **BLOCKFIRE** | A first-person arena shooter: raycast 3D with textured walls, lit floors and pixel-art robots that come in waves. | 60x18+ |
+| **BLOCKFIRE** | A first-person arena shooter: raycast 3D with textured walls, lit floors and pixel-art robots that come in waves. Turn with the arrow keys or the mouse (left button fires). | 60x18+ |
 | **DEEPCALL** | A submarine alone in the dark: only the sonar shows the trench, and every ping can be heard. Find air vents and salvage, keep the noise down, reach the Source at the bottom. | 60x20+ |
 | **LIGHTKEEPER** | Keep the lighthouse through stormy nights: light ships past the reefs, sound the horn in the fog, refill the oil and send the rescue boat. Alone, or two keepers at one keyboard or over the LAN. | 70x22+ |
 | **SKYSHOT** | An artillery duel on ground that breaks apart: set angle and power, read the wind, carve craters under the other tank. Four shells, best of three rounds. Two players at one keyboard or over the LAN, or one against the computer (easy / normal / hard). | 70x22+ |
@@ -858,9 +858,9 @@ computer are counted per difficulty.
 |---|---|
 | `W` / `S`, Up / Down | move forward / back |
 | `A` / `D` | step sideways |
-| Left / Right | turn |
-| Space (or `F`) | fire |
-| `1` `2` `3` `4` / `Q` | pulse rifle, scattergun, arc lance, plasma launcher / the next one you carry |
+| Left / Right, mouse | turn (moving the mouse to the right turns right; rest it at the window edge to keep turning) |
+| Space (or `F`), left mouse button | fire |
+| `1` `2` `3` `4` / `Q`, mouse wheel | pulse rifle, scattergun, arc lance, plasma launcher / the next one you carry |
 | Tab | score board |
 | Esc / `P` | pause menu (`R` there: font size for finer pixels) |
 | `?` | help |

@@ -1707,6 +1707,35 @@ KEYS = {"\x1b[A": "up", "\x1b[B": "down", "\x1b[C": "right", "\x1b[D": "left",
 
 
 KITTY_RE = re.compile(r"\x1b\[([0-9:;]*)([uABCDHF~])")
+MOUSE_RE = re.compile(r"\x1b\[<(\d+);(\d+);(\d+)([Mm])|\x1b\[([IO])")   # SGR mouse reports, focus in / out
+
+
+class MouseLook:
+    """Mouse look: moving the mouse turns (to the right: to the right), resting it in the outer columns keeps
+    turning (a terminal cannot move the pointer back), the left button fires while held."""
+    SPAN, EDGE = 2.4, 2.6        # radians across the whole window / per second at the very edge
+
+    def __init__(self):
+        self.last, self.edge, self.fire = None, 0.0, False
+
+    def feed(self, events, cols):
+        turn = 0.0
+        for kind, col in events:
+            if kind == "focusout":
+                self.last, self.edge, self.fire = None, 0.0, False
+                continue
+            if kind in ("wheelup", "wheeldown"):
+                continue
+            if kind == "left":
+                self.fire = True
+            elif kind == "up":
+                self.fire = False
+            if self.last is not None and kind == "move":
+                turn += (col - self.last) * self.SPAN / max(20, cols)
+            self.last = col
+            z = max(2.0, cols * 0.07)
+            self.edge = -(1 - col / z) if col < z else (col - (cols - 1 - z)) / z if col > cols - 1 - z else 0.0
+        return turn
 KITTY_NAMES = {13: "enter", 27: "esc", 32: " ", 9: "tab", 127: "backspace"}
 ARROWS = {"A": "up", "B": "down", "C": "right", "D": "left"}
 
@@ -1779,12 +1808,18 @@ class Terminal:
         tty.setcbreak(self.fd)
         self.write("\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H")
         self.releases = []
+        self.mouse = []           # (kind, column): the mouse turns the view (BLOCKFIRE_NO_MOUSE=1: off)
         self.kitty = self.detect_kitty()
         if self.kitty:
             self.write("\x1b[>11u")   # disambiguate + event types + all keys as escape codes
+        self.has_mouse = not (os.environ.get("BLOCKFIRE_NO_MOUSE") or os.environ.get("ARCADE_NO_MOUSE"))
+        if self.has_mouse:        # also keeps the terminal from turning the scroll wheel into arrow keys
+            self.write("\x1b[?1000h\x1b[?1003h\x1b[?1006h\x1b[?1004h")
         return self
 
     def __exit__(self, *exc):
+        if self.has_mouse:
+            self.write("\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1000l")
         if self.kitty:
             self.write("\x1b[<u")
         termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old)
@@ -1816,6 +1851,19 @@ class Terminal:
             data = os.read(self.fd, 1024).decode("utf-8", "ignore")
             if not data:
                 break
+            if "\x1b[" in data:
+                def mouse(m):
+                    if m.group(5):
+                        if m.group(5) == "O":
+                            self.mouse.append(("focusout", 0))
+                        return ""
+                    b, col = int(m.group(1)), int(m.group(2)) - 1
+                    kind = ("wheelup" if b & 1 == 0 else "wheeldown") if b & 64 else "move" if b & 32 else \
+                        "up" if m.group(4) == "m" else ("left", "middle", "right", "move")[b & 3]
+                    self.mouse.append((kind, col))
+                    return ""
+                data = MOUSE_RE.sub(mouse, data)
+                del self.mouse[:-256]
             i = 0
             while i < len(data):
                 m = KITTY_RE.match(data, i) if self.kitty else None
@@ -2769,7 +2817,8 @@ HELP = [
     "W / S  (Up / Down)       move forward / back",
     "A / D                    strafe left / right",
     "Left / Right  (J / L)    turn",
-    "Space / F / Enter        fire",
+    "mouse                    turn (rest it at the window edge: keep turning)",
+    "Space / F / Enter        fire (or the left mouse button)",
     "M                        minimap on / off",
     "V                        view: pixels / ASCII / mono",
     "",
@@ -2973,6 +3022,8 @@ def run(term):
             SND.play("start")
             break
     last = time.perf_counter()
+    look = MouseLook()
+    term.mouse.clear()
     held = set()           # actions whose keys are down (only known with the kitty protocol)
     rep_last, rep_seq, rep_first = {}, {}, {}
     rep_t = {"delay": 0.35, "rate": 0.09}   # learned auto-repeat timing (macOS-like defaults)
@@ -3072,6 +3123,15 @@ def run(term):
                 g.show_map = not g.show_map
             elif k in KEYMAP:
                 g.press(KEYMAP[k])
+        cols_now = os.get_terminal_size()[0]
+        turn = look.feed(term.mouse, cols_now) + look.edge * look.EDGE * min(dt, 0.1)
+        term.mouse.clear()
+        if not (g.over or g.paused):
+            g.a = (g.a + turn) % (2 * math.pi)
+            if look.fire:
+                g.press("fire")
+        else:
+            look.fire = False
         g.human = True             # taps turn a fixed step, held keys speed up
         g.update(dt)
         r.events(0 if g.paused else min(dt, 0.1))

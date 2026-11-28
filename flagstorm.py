@@ -28,8 +28,8 @@ import sys
 import time
 from collections import deque
 
-from arcadekit import (AUTO_LABEL, PAUSE_LINES, AutoMode, Canvas, HeldKeys, KeyTerminal, clamp, load_scores, mix,
-                       overlay, scale_art, shade, shared_key, submit, title_screen)
+from arcadekit import (AUTO_LABEL, PAUSE_LINES, AutoMode, Canvas, HeldKeys, MouseKeyTerminal, MouseLook, clamp,
+                       load_scores, mix, overlay, scale_art, shade, shared_key, submit, title_screen)
 from arcadesound import Sound, load_settings, save_settings
 import arcadenet
 
@@ -102,9 +102,9 @@ def help_lines(kitty=True):
         "",
         "W / S, Up / Down     move",
         "A / D                step sideways",
-        "Left / Right         turn",
-        "Space                fire",
-        "1 2 3 4 / Q          weapon (Q: the next one)",
+        "Left / Right, mouse  turn (the window edge: keep turning)",
+        "Space, left button   fire",
+        "1 2 3 4 / Q, wheel   weapon (Q, wheel: the next one)",
         "Tab                  score board",
         "Esc / P              pause (R there: font size)",
         "",
@@ -393,10 +393,11 @@ class Player:
 
 
 class Inp:
-    __slots__ = ("fwd", "strafe", "turn", "fire", "weapon", "cycle")
+    __slots__ = ("fwd", "strafe", "turn", "fire", "weapon", "cycle", "look")
 
-    def __init__(self, fwd=0.0, strafe=0.0, turn=0.0, fire=False, weapon=None, cycle=False):
+    def __init__(self, fwd=0.0, strafe=0.0, turn=0.0, fire=False, weapon=None, cycle=False, look=0.0):
         self.fwd, self.strafe, self.turn, self.fire, self.weapon, self.cycle = fwd, strafe, turn, fire, weapon, cycle
+        self.look = look          # the mouse: radians to turn at once (used up by the next step)
 
 
 class Flag:
@@ -516,7 +517,8 @@ class Game:
             return
         p.shield = max(0.0, p.shield - DT)
         i = p.inp
-        p.ang = (p.ang + clamp(i.turn, -1.6, 1.6) * P_TURN * DT) % TAU
+        p.ang = (p.ang + clamp(i.turn, -1.6, 1.6) * P_TURN * DT + i.look) % TAU
+        i.look = 0.0
         if self.phase == "warmup":
             return
         c, s = math.cos(p.ang), math.sin(p.ang)
@@ -535,6 +537,7 @@ class Game:
         if i.weapon is not None and 0 <= i.weapon < 4 and p.has[i.weapon] and p.weapon != i.weapon:
             p.weapon, p.cd = i.weapon, max(p.cd, 0.25)
         if i.cycle:
+            i.cycle = False
             for k in range(1, 5):
                 j = (p.weapon + k) % 4
                 if p.has[j] and p.ammo[j] > 0:
@@ -1700,6 +1703,16 @@ def board(cv, g, p):
 class Controls:
     def __init__(self, kitty):
         self.held = HeldKeys(kitty, first=0.5, repeat=0.12)
+        self.look = MouseLook()
+        self.last = None
+
+    def mouse(self, term, cols, now):
+        """The mouse of this terminal (the host's own; guests over the LAN steer with keys)."""
+        take = getattr(term, "take_mouse", None)
+        evs = take() if take else []
+        dt = 0.0 if self.last is None else min(0.1, now - self.last)
+        self.last = now
+        return self.look.feed(evs, cols) + self.look.edge_turn(dt)
 
     def feed(self, name, kind, now):
         self.held.feed(name, kind, now)
@@ -1721,7 +1734,10 @@ class Controls:
         cycle = h.hit("q")
         board = h.hit("tab")
         h.take_hits()
-        return Inp(fwd, st, turn, fire, weapon, cycle), board
+        w = self.look.take_wheel()
+        if w and weapon is None:
+            cycle = True
+        return Inp(fwd, st, turn, fire or self.look.fire, weapon, cycle), board
 
 
 # =============================================================================================
@@ -1888,10 +1904,12 @@ def play(term, st, arenas):
                     SND.play("sound_on")
             elif act is None:
                 ctl.feed(name, kind, now)
+        look = ctl.mouse(term, term.size()[0], now)
         inp, tab = ctl.read(now)
         if tab:
             me.board = not me.board
         if not g.paused:
+            inp.look = look
             me.inp = inp
             g.update(dt)
             play_events(g, me)
@@ -1936,6 +1954,7 @@ def run_auto(term, st, arenas):
                 if name in ("left", "right"):
                     cam = (cam + (1 if name == "right" else -1)) % len(g.players)
                     cam_t = 0.0
+            arcadenet.drain_mouse(term)
             sim = auto.scale(dt)
             if sim:
                 g.update(sim)
@@ -2041,9 +2060,12 @@ def lan_match(term, srv, st, arenas):
                     SND.play("sound_on")
             elif act is None:
                 mine.feed(name, kind, now)
+        look = mine.mouse(term, term.size()[0], now)
         inp, tab = mine.read(now)
         if tab:
             me.board = not me.board
+        if not g.paused:
+            inp.look = look
         me.inp = inp
         for r, idx, events, cleared in srv.inputs():
             c = far.get(r)
@@ -2093,7 +2115,7 @@ def lan_match(term, srv, st, arenas):
 # =============================================================================================
 def main():
     arenas, problems = all_arenas()
-    with KeyTerminal() as term:
+    with MouseKeyTerminal() as term:
         demo = TitleDemo()
         st = default_setup()
         sel, help_ = 0, False
@@ -2112,6 +2134,7 @@ def main():
                                    problems).emit())
             last = now
             go = False
+            arcadenet.drain_mouse(term)
             for k, kind in term.events(max(0.0, 1 / 30 - (time.time() - now))):
                 if kind != "press":
                     continue
@@ -2284,6 +2307,28 @@ def selftest():
         f.write("name: Broken\n---\n#####\n#R..#\n#####\n")
     own, problems = user_arenas(tmp)
     assert [a.name for a in own] == ["Test Yard"] and [n for n, _ in problems] == ["bad.txt"], (own, problems)
+    # the mouse: reports never become keys, moving right turns right, the edge keeps turning, focus out stops it
+    t_ = MouseKeyTerminal.__new__(MouseKeyTerminal)
+    t_.kitty, t_.mouse = False, []
+    keys = t_.parse("\x1b[<35;50;5M\x1b[<35;60;5Mw\x1b[<64;60;5M\x1b[<0;60;5M\x1b[<0;60;5m\x1b[O")
+    assert keys == [("w", "press")], keys
+    evs = t_.take_mouse()
+    assert [e[0] for e in evs] == ["move", "move", "wheelup", "left", "up", "focusout"], evs
+    look = MouseLook()
+    assert look.feed(evs[:2], 100) > 0.2 and look.take_wheel() == 0
+    look.feed([("left", 60, 5)], 100)
+    assert look.fire
+    look.feed([("up", 60, 5), ("move", 99, 5)], 100)
+    assert not look.fire and look.edge_turn(0.1) > 0.2
+    look.feed([("focusout", None, None)], 100)
+    assert look.edge_turn(0.1) == 0.0
+    g = Game(arenas[0], [("A", 0, "human", "normal")], seed=1)
+    g.phase = "play"
+    a0 = g.players[0].ang
+    g.players[0].inp = Inp(look=0.5)
+    g.step()
+    g.step()
+    assert abs(((g.players[0].ang - a0) % TAU) - 0.5) < 1e-9, "the mouse turn was not applied exactly once"
     # walls hold: nobody walks through, whatever the input
     a = arenas[0]
     g = Game(a, make_slots(1, [], "normal", random.Random(1)), seed=1)
@@ -2431,7 +2476,7 @@ def selftest():
     res, frames, sounds, srv = arcadenet.try_match(spec, [(1.6, "esc"), (1.7, "q")], [(0.1, "a", "press")],
                                                    leave=True)
     assert res == "quit" and srv.game.players[1].ctl == "bot", srv.game.players[1].ctl
-    print("Self-test ok: 3 fair arenas, broken maps refused, own maps folder, walls hold, shots and armour, flag "
+    print("Self-test ok: 3 fair arenas, broken maps refused, own maps folder, mouse look, walls hold, shots and armour, flag "
           "rules, plasma splash, bot matches with %s captures, hard beat easy %d/2, pictures at four sizes, "
           "titles, play loop, auto mode, LAN game (%.1fs)" % (caps, wins, time.time() - t0))
 
