@@ -905,7 +905,7 @@ class Layout:
         n = len(g.tab)
         gap = 2 if cols >= n * 12 else 1
         cw = (cols - 2 - gap * (n - 1)) // n
-        cw = clamp(cw, 4, 16)
+        cw = clamp(cw, 4, 40)            # grows with the window: a smaller font gives finer cards, not smaller ones
         ch = clamp(int(round(cw * 0.66)), 3, max(3, (rows - 2) // 4))
         self.cw, self.ch, self.chp, self.gap = cw, ch, ch * 2, gap
         total = n * cw + (n - 1) * gap
@@ -975,14 +975,67 @@ def draw_slot(cv, x, y, L, label=""):
         put_card_text(cv, x + (L.cw - len(label)) // 2, y + (L.chp // 2) // 2 * 2, label, shade(FELT[0], 1.4), None)
 
 
+_MASKS = {}
+
+
+def card_mask(cw, chp):
+    """Per pixel of a card: 0 outside the rounded corners, 1 the edge, 2 inside. Small cards lose one pixel
+    at each corner; big ones (a small font) get rounder corners."""
+    key = (cw, chp)
+    m = _MASKS.get(key)
+    if m is None:
+        r = 1 if cw < 12 else 2 if cw < 24 else 3
+
+        def out(xx, yy):
+            if not (0 <= xx < cw and 0 <= yy < chp):
+                return True
+            dx = max(0, r - 0.5 - xx, xx + 0.5 - (cw - r))
+            dy = max(0, r - 0.5 - yy, yy + 0.5 - (chp - r))
+            return dx > 0 and dy > 0 and dx * dx + dy * dy > (r - 0.5) ** 2
+        m = [[0 if out(xx, yy) else 1 if any(out(xx + a, yy + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+              else 2 for xx in range(cw)] for yy in range(chp)]
+        _MASKS[key] = m
+    return m
+
+
+def suit_shape(suit, u, v):
+    """True inside the suit sign; u, v run from -1 to 1 across the sign (v downwards)."""
+    def disc(cx, cy, r):
+        return (u - cx) ** 2 + (v - cy) ** 2 <= r * r
+    if suit == 2:                                        # diamond
+        return abs(u) / 0.78 + abs(v) <= 1.0
+    if suit == 1:                                        # heart: two lobes and a point
+        return disc(-0.42, -0.38, 0.46) or disc(0.42, -0.38, 0.46) or (-0.4 <= v <= 0.95 and abs(u) <= 0.86 * (0.95 - v) / 1.25 + 0.02 and v >= -0.4)
+    stem = 0.2 <= v <= 0.98 and abs(u) <= 0.08 + 0.3 * max(0.0, v - 0.55) / 0.43
+    if suit == 0:                                        # spade: the heart upside down, on a stem
+        return stem or disc(-0.4, 0.22, 0.42) or disc(0.4, 0.22, 0.42) or (-0.98 <= v <= 0.3 and abs(u) <= 0.82 * (v + 0.98) / 1.15)
+    return stem or disc(0.0, -0.5, 0.38) or disc(-0.48, 0.12, 0.38) or disc(0.48, 0.12, 0.38) or disc(0.0, 0.0, 0.2)
+
+
+def suit_pixels(suit, n):
+    """The suit as an n x n grid of booleans: the 5x5 art on small cards, drawn as a smooth shape (4x4 samples
+    per pixel) on big ones."""
+    key = (suit, n)
+    g = _MASKS.get(key)
+    if g is None:
+        if n <= 5:
+            g = [[ch == "#" for ch in row] for row in SUIT_ART[suit]]
+        else:
+            g = [[sum(suit_shape(suit, (i + (a + 0.5) / 4) * 2 / n - 1, (j + (b + 0.5) / 4) * 2 / n - 1)
+                      for a in range(4) for b in range(4)) >= 8 for i in range(n)] for j in range(n)]
+        _MASKS[key] = g
+    return g
+
+
 def draw_back(cv, x, y, L):
     cw, chp = L.cw, L.chp
+    mask = card_mask(cw, chp)
     for yy in range(chp):
         for xx in range(cw):
-            if (yy in (0, chp - 1)) and (xx in (0, cw - 1)):
+            m = mask[yy][xx]
+            if not m:
                 continue
-            edge = xx in (0, cw - 1) or yy in (0, chp - 1)
-            if edge:
+            if m == 1:
                 c = (232, 232, 240)
             elif (xx + yy) % 4 == 0 or (xx - yy) % 4 == 0:
                 c = BACK_L
@@ -995,11 +1048,12 @@ def draw_face(cv, x, y, L, card, full, hl=None):
     cw, chp = L.cw, L.chp
     ink = INK_RED if red(card) else INK_BLACK
     edge = hl or EDGE
+    mask = card_mask(cw, chp)
     for yy in range(chp):
         for xx in range(cw):
-            if (yy in (0, chp - 1)) and (xx in (0, cw - 1)):
-                continue
-            cv.set(x + xx, y + yy, edge if xx in (0, cw - 1) or yy in (0, chp - 1) else CARD)
+            m = mask[yy][xx]
+            if m:
+                cv.set(x + xx, y + yy, edge if m == 1 else CARD)
     if hl:
         cv.frame(x, y, cw, chp, hl)
     label = card_str(card)
@@ -1016,14 +1070,15 @@ def draw_face(cv, x, y, L, card, full, hl=None):
         mid = (y + chp // 2) // 2
         cv.put(x + cw // 2 - 1, mid, RANKS[r] + SUITS[card[1]], ink, tint)
     elif cw >= 7 and rows >= 4:                        # pip cards: the suit in pixels
-        art = SUIT_ART[card[1]]
         k = max(1, min((cw - 2) // 6, (chp - 6) // 6))
-        ax = x + (cw - 5 * k) // 2
-        ay = y + (chp - 5 * k) // 2 + 1
+        n = 5 * k if k < 2 else max(10, min(cw - 2, chp - 6) * 5 // 6)     # big cards: any size, smooth
+        art = suit_pixels(card[1], n)
+        ax = x + (cw - n) // 2
+        ay = y + (chp - n) // 2 + 1
         for j, row in enumerate(art):
             for i, b in enumerate(row):
-                if b == "#":
-                    cv.rect(ax + i * k, ay + j * k, k, k, ink)
+                if b:
+                    cv.set(ax + i, ay + j, ink)
     elif rows >= 3:
         put_card_text(cv, x + cw // 2, (y + chp // 2) // 2 * 2, SUITS[card[1]], ink, CARD)
     if rows >= 4 and cw >= 5:

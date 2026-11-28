@@ -31,6 +31,8 @@ DT = 1 / 60                  # fixed simulation step
 FW, FH = 54, 64              # the logical play field (portrait); the window only changes how finely it is drawn
 MIN_COLS, MIN_ROWS = 70, 22
 PANELS = 30                  # columns kept for the two side panels together
+HI_RES = 1.25                # from this scale on, sprites are lit per screen pixel (rounded bodies, thin rims)
+HI_ART = 1.7                 # from this scale on, sprites are built from their double-resolution art (HI_ART_HALF)
 TAU = math.pi * 2
 DIFFS = ["easy", "normal", "hard"]
 DIFF = {  # lives, bombs per life, enemy fire rate, bullet speed, enemy toughness
@@ -74,7 +76,7 @@ def tones(mat):
 
 class Spr:
     """A pixel-art sprite; shaded, scaled and outlined copies are cached as horizontal runs for fast drawing."""
-    __slots__ = ("rows", "w", "h", "cache", "props")
+    __slots__ = ("rows", "w", "h", "cache", "props", "hi")
 
     def __init__(self, rows, props=()):
         self.w = max(len(r) for r in rows)
@@ -82,10 +84,16 @@ class Spr:
         self.h = len(rows)
         self.cache = {}
         self.props = props        # propellers: (x, y, width) in art pixels
+        self.hi = None            # the same sprite with twice the pixels each way (a Spr), for big windows
 
-    def colours(self, fv):
+    def colours(self, fv, size=None):
+        """Colour per pixel, lit from the top left. With a size the letters are first smoothed up to it and lit
+        there, so lit edges and shadowed edges stay one screen pixel thin instead of growing into blocks."""
         grid = self.rows[::-1] if fv else self.rows
         w, h = self.w, self.h
+        if size is not None:
+            w, h = size
+            grid = scale_art(grid, w, h)
 
         def op(x, y):
             return 1 if x < 0 or y < 0 or x >= w or y >= h or grid[y][x] == "." else 0
@@ -109,6 +117,36 @@ class Spr:
             out.append(row)
         return out
 
+    def hires(self, fv, ow, oh, s):
+        """The art for a big window, lit per screen pixel: the letters smoothed up to the drawing size, then a
+        softened silhouette gives every body volume - brighter where it faces the light at the top left, darker
+        away from it - instead of flat blocks of three tones."""
+        up = self.colours(fv, (ow, oh))
+        r = max(1, int(s * 0.9 + 0.5))
+        m = [[0.0 if c is None else 1.0 for c in row] for row in up]
+        for _ in range(2):                                   # two box blurs ~ a soft round falloff
+            m = [[sum(row[max(0, x - r):x + r + 1]) / (2 * r + 1) for x in range(ow)] for row in m]
+            m = [[sum(m[yy][x] for yy in range(max(0, y - r), min(oh, y + r + 1))) / (2 * r + 1) for x in range(ow)]
+                 for y in range(oh)]
+        hi, lo = (255, 250, 232), (20, 16, 34)
+        out = []
+        for y in range(oh):
+            row, mr = up[y], m[y]
+            mu, md = m[y - 1] if y > 0 else mr, m[y + 1] if y < oh - 1 else mr
+            line = []
+            for x in range(ow):
+                c = row[x]
+                if c is None:
+                    line.append(None)
+                    continue
+                gx = (mr[x + 1] if x < ow - 1 else 0.0) - (mr[x - 1] if x > 0 else 0.0)
+                gy = md[x] - mu[x]
+                k = (gx + gy) * 1.6 * r + 0.08 - 0.2 * y / oh      # facing the light: brighter, away: darker
+                k = max(-0.45, min(0.45, k))
+                line.append(mix(c, hi, k * 0.7) if k > 0 else mix(c, lo, -k))
+            out.append(line)
+        return out
+
     def runs(self, s, flash=False, sx=1.0, fv=False):
         key = (int(s * 16 + 0.5), flash, int(sx * 8 + 0.5), fv)
         r = self.cache.get(key)
@@ -117,10 +155,17 @@ class Spr:
         return r
 
     def build(self, s, flash, sx, fv):
+        if self.hi is not None and s >= HI_ART:
+            # a big window: the double-resolution art at half the scale - real detail (canopy glass and glints,
+            # panel seams, roundels, exhausts, tracks) instead of the small art smoothed up
+            return self.hi.build(s / 2, flash, sx, fv)
         ow, oh = max(1, int(self.w * s * sx + 0.5)), max(1, int(self.h * s + 0.5))
-        src = self.colours(fv)
-        if ow > self.w or oh > self.h:            # a big window: smoothed up instead of fat blocks
-            src = scale_art(src, ow, oh)
+        if s >= HI_RES and ow >= self.w and oh >= self.h:
+            src = self.hires(fv, ow, oh, s)
+        else:
+            src = self.colours(fv)
+            if ow > self.w or oh > self.h:        # smoothed up instead of fat blocks
+                src = scale_art(src, ow, oh)
         h, w = len(src), len(src[0])
         img = [[None] * (ow + 2) for _ in range(oh + 2)]
         for oy in range(oh):
@@ -261,6 +306,51 @@ SPR = {
                  "xxsssssxx",
                  "xx.....xx"]),
 }
+
+# Double-resolution art for big windows (HI_ART): every sprite with twice the pixels each way and the same letters,
+# so it reads as the same plane, boat or tank with real detail - spinner, cowling, canopy glass with a glint,
+# roundels, panel seams, shadowed trailing edges, exhausts, deck planks, a bridge, tank treads. Only the left
+# half of each row is written; the right half is its mirror image (all sprites are symmetric).
+HI_ART_HALF = {
+    "player": ["..............y", ".............yh", "............yyy", "............xky", "............ccc",
+               "............cxc", "............cee", "............ceh", "............ceE", "...........cccE",
+               ".....cccccccccC", "...ccccuuucccCc", "yycccuwwwuccCcc", "yycccuwrwuccCcc", "..cccuwwwuccCcc",
+               "...CCCCuuuCCCCc", "...........cccc", "............ccc", "............cCc", "............cCc",
+               "............ccc", "...........cccc", "........yyycccc", "........CCCCCCc", ".............cc",
+               "..............c"],
+    "wing": ["........y", "........y", "........c", ".......cc", ".......ce", ".....ccch", "yccccccCc",
+             "ccuwucCcc", ".cccccCcc", "...CCCCCc", "........c", "........C", ".......cc", "......yyc"],
+    "dart": ["......ooooo", ".......oooo", ".........oO", "..........o", "..........O", ".........oo", "oooooooooOo",
+             "oooOOOoooOo", "rooOkOoooOo", "rrooooooooO", ".......oooo", "........ooo", "........ooe", "........oeh",
+             "........ooo", ".........oo", "..........r", "..........r"],
+    "gnat": ["....ggg", ".....gg", "......g", "......G", "ggggggg", "ggrggGg", ".ggggGg", "...GGGG", "...ggge",
+             ".....gh", "......r", "......r"],
+    "swallow": ["......ttt", ".......tt", "........t", "........T", "tttttttTt", "ttwwtttTt", ".twwtttTt",
+                "...TTTTTt", ".....ttte", "......teh", "......ttt", ".......tt", ".......tT", "........t"],
+    "red": ["......rrr", ".......rr", "........r", "........R", "rrrrrrrRr", "rryyrrrRr", ".ryyrrrRr", "...RRRRRr",
+            ".....rrre", "......reh", "......rrr", ".......rr", ".......rR", "........r"],
+    "hornet": ["........ddd", ".........dd", ".........dD", "..........d", "....dd....d", "...dxxd..dd",
+               "ddddddddddD", "ddyydddddDd", "rddddddddDd", "rrddddddddD", "..ddddddddd", "...DDDDDDDD",
+               ".......dddd", "........ddd", "........dde", "........deh", "........rrr", ".........rr",
+               ".........rq", "..........r"],
+    "bomber": ["..............Ggggggg", "...............gggggG", ".................gggG", "..................ggG",
+               "..................ggG", "..................ggG", "..................ggG", "..................ggG",
+               "........dd........ggG", ".......dxxd.......ggG", ".......dddd.......ggG", "......dddddd.....gggG",
+               "ggggggggggggggggggggg", "ggggguuuggggggggggggg", "gggguwwwugggggggggggg", "gggguwrwugggggggggggg",
+               "GGGGGuuuGGGGGGGGGGggg", ".ggggggggddddgggggggG", "...ggggdddddddggggggG", "......ddddddd..gggggG",
+               "......dDDDDd....ggggG", "......dddddd....ggggG", ".......dddd.....ggggG", "........rr......ggeee",
+               "........rr.......geeh", ".................ggee", "...................ge", "....................e"],
+    "boat": ["........g", ".......gg", ".......gg", ".....gggk", ".....gggk", "...ggggxx", "...gggxkk", "..ggggxxx",
+             "..ggggnnn", ".ggggnNnn", "gggggnNnn", "ggggnNnnn", "ggggnNnnn", "ggggnNnnn", "ggggnNnnn", "ggggnNnnn",
+             "ggggddddd", "ggggdeeee", "ggggdeeeh", "ggggdeeee", "ggggDDDDD", "ggggddddd", "ggggnNnnn", "ggggnNnnn",
+             "ggggnNnxx", "ggggnNxkk", "ggggnNxkk", "ggggnNnxx", "ggggnNnnn", "ggggnNnnn", "ggggnNnnn", "gggggNnnn",
+             ".ggggnnnn", "..gggggnn", "..ggggggg", "...gggggg", "...GGGGGG", "....ggggg"],
+    "tank": ["xxxx.....", "xkkx.....", "xxxxsssss", "xkkxsSsss", "xxxxsssss", "xkkxsssss", "xxxxssSSS", "xkkxssSSS",
+             "xxxxsssss", "xkkxsSsss", "xxxxsssss", "xkkxsssss", "xxxxsssss", "xkkxsSsss", "xxxxsssss", "xkkxsssss",
+             "xxxxssxxx", "xkkxssxkx", "xxxxsssss", "xkkxsSSSS", "xxxx.....", "xkkx....."],
+}
+for _k, _half in HI_ART_HALF.items():
+    SPR[_k].hi = Spr([r + r[::-1] for r in _half])
 
 # =============================================================================================
 # Sound
@@ -2686,6 +2776,12 @@ def selftest():
                 W, H, runs = sp.runs(s, False, 1.0, fv)
                 assert W >= 3 and H >= 3 and runs
                 assert all(seg[0] == OUTLINE for y, x, n, seg in runs if y == 0)
+    for name, half in HI_ART_HALF.items():     # the finer art: twice the pixels, the same footprint when drawn
+        sp = SPR[name]
+        assert len(half) == 2 * sp.h and all(len(r) == sp.w for r in half), name
+        for s in (HI_ART, 2.6, 4.0):
+            W, H, runs = sp.runs(s)
+            assert abs(W - (sp.w * s + 2)) <= 2 and abs(H - (sp.h * s + 2)) <= 2, (name, s, W, H)
     # noise stays in range, every stage's landscape gives colours
     N = stage_noise(0)
     vals = [N.fbm(x * 0.37, y * 0.91) for x in range(60) for y in range(60)]

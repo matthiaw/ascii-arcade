@@ -118,6 +118,55 @@ ITEM_SPR = {
     "food": ["......", "......", ".bbbb.", "bbbbbb", ".bbbb.", "......"],
     "gold": ["......", "......", "..y...", ".yyy..", "yyyyy.", "......"],
 }
+# Double-resolution art for big windows (K >= HI_ART): the same letters and colour keys as the 6x6 grids above,
+# an upper-case letter is the same colour in shadow, "*" a white glint (eyes, glass, edges), "#" near-black ink
+# (pupils, mouths, text)
+SPRITES_HI = {
+    "hum": ["....hhhh....", "...hhhhhH..w", "...hffffH..w", "...f#ff#F..w", "....fFFF...w", "..aBbbbbBawW",
+            ".aabbhhbbaaW", ".a.bbbbbB.a.", ".a.BBhhBB...", "...bbbbbB...", "...ll..lL...", "..LLl..lLL.."],
+    "beast": ["............", "............", "............", "............", ".........e.e", "........ebbe",
+              "........b*#b", "t.bbbbbbbbbb", ".tbbbbbbbb#*", "..BbbbbbbBb.", "..ll.Ll.ll..", ".LL..LL.LL.."],
+    "lizard": ["............", "............", "............", "............", "........bbb.", ".......bbe#b",
+               "......bbbbbB", "tt.bbBbBbb#.", ".tbbbbbbbb..", "...BBBBBBB..", "..l.L..l.L..", ".LL.L.LL.L.."],
+    "mold": ["............", "..aaa..aaa..", ".a*aaaa*aaa.", "aaaAaaaaAaaa", ".AAAbAAbAAA.", "...abbbba...",
+             "..aabBBbaa..", "..abbbbbba..", "..AbbBBbbA..", "bbbbbbbbbbbb", "BbBBbBBbBBbB", "............"],
+    "bat": ["............", "....b..b....", "w...bbbb...w", "ww.b*bb*b.ww", "wWwbbbbbbwWw", "wWWwbbbbwWWw",
+            "w.wWw**wWw.w", "...w.bb.w...", "............", "............", "............", "............"],
+    "jelly": ["............", "............", "....bbbb....", "...b**bbb...", "..b*bbbbbb..", ".bbbbbbbbbb.",
+              "bb*ebbbb*ebb", "bbeebbbbeebb", "bbbbBeeBbbbb", "bBbbbbbbbbBb", "BbBBbBBbBBbB", "B..B..B..B.B"],
+    "spider": ["............", "............", "l...bbbb...l", ".l.bbbbbb.l.", "..lbBbbBbl..", "...b*bb*b...",
+               "llllbbbbllll", "l..lbBBblL.l", ".l.l.bb.l.l.", "l..l....l..l", "............", "............"],
+    "shade": ["....bbbb....", "...bbbbbb...", "..bbBBBBbb..", "..bB*BB*Bb..", "..bBeBBeBb..", "..bbBBBBbb..",
+              ".bbbbbbbbbb.", ".bBbbbbbbBb.", "bbBbbBBbbBbb", "bbBbbBBbbBbb", "b.Bb.bb.bB.b", "...b.B..b..."],
+    "wisp": [".....a......", "....aaa.....", "...aabaa....", "..aabbbaa...", ".aabb**baa..", "aabbb*bbbaa.",
+             ".aabbbbbaa..", "..aabbbaa...", "...aabaa....", "....aaa.....", ".....a......", "............"],
+    "imp": ["a..........a", "aa........aa", ".aa.bbbb.aa.", "..abbbbbba..", "..bbbbbbbb..", "..b*ebb*eb..",
+            "..bb#**#bb..", "...bBBBBb...", "....bbbb....", "...bB..Bb...", "..bb....bb..", ".BB......BB."],
+    "big": ["...bbbbbb...", "..bbbbbbbb..", ".bBBBBBBBBb.", ".bb*ebb*ebb.", ".bbb#**#bbb.", "aabbbbbbbbaa",
+            "aAbBbbbbBbAa", "aAbbBBBBbbAa", "AabbbbbbbbaA", "..bbB..Bbb..", "..bb....bb..", ".bbbB..Bbbb."],
+    "boss": ["c.c..cc..c.c", "cCcccEecccCc", "bbbbbbbbbbbb", "bBBBBbbBBBBb", "b*eeBbbB*eeb", "bee#BbbBee#b",
+             "abbbbbbbbbba", "ab#*#*#*#*ba", "abbB#####Bba", "abaaAbbAaaba", "bbbb....bbbb", "bBbb....bbBb"],
+}
+ITEM_SPR_HI = {
+    "potion": ["............", "............", "....CCCC....", ".....cc.....", ".....cc.....", "....cggc....",
+               "...cccccc...", "..c*ggggGc..", "..c*ggggGc..", "..cgggggGc..", "...cGGGGc...", "....cccc...."],
+    "scroll": ["............", ".PppppppppP.", ".PPPPPPPPPP.", "..pppppppp..", "..ptttttpp..", "..pppppppp..",
+               "..pttttttp..", "..pppppppp..", "..pttttppp..", "..pppppppp..", ".PppppppppP.", ".PPPPPPPPPP."],
+    "weapon": ["..........*s", ".........*sS", "........*sS.", ".......*sS..", "......*sS...", ".....*sS....",
+               "..h.*sS.....", "...hsS......", "...HhH......", "..hH..h.....", ".hH.........", "hH.........."],
+    "armour": ["............", ".aaa....aaa.", "a*aaa..aaaaA", "aaaaaAAaaaaA", ".AAa*aaaaAA.", "..aa*aaaaA..",
+               "..aaaaaaaA..", "..AAAAAAAA..", "..aaaaaaaA..", "...AAAAAA...", "...aaaaaa...", "............"],
+    "wand": ["..........*.", ".........t..", "........ttt*", "........*t..", ".......wW...", "......wW....",
+             ".....wW.....", "....wW......", "...wW.......", "..wW........", ".WW.........", "............"],
+    "throw": ["............", "............", ".........*s.", "........*sS.", ".......*sS..", "......*sS...",
+              "....h.sS....", ".....hS.....", "....hHh.....", "...hH.......", "..HH........", "............"],
+    "food": ["............", "............", "............", "............", "...bbbbbb...", ".bb*bbbbbbb.",
+             "bb*bBbbBbbBb", "bBbbbBbbBbbB", ".BbbbbbbbbB.", "..BBBBBBBB..", "............", "............"],
+    "gold": ["............", "............", "............", "....yyyy....", "...y*yyyY...", "...YyyyYY...",
+             "..yyyyyy.yy.", ".y*yyYyy*yyY", ".YYYyyYYYYY.", "yy*yyyyy*yY.", "YYYYYYYYYYY.", "............"],
+}
+HI_ART = 10                                   # tile size from which the 12x12 art is used
+GLINT, INK = (255, 250, 236), (18, 14, 24)
 THEMES = [  # floor, wall top, wall face, accent
     dict(floor=(104, 92, 78), wall=(44, 36, 30), face=(160, 128, 96), moss=(96, 112, 60)),
     dict(floor=(88, 96, 110), wall=(30, 36, 48), face=(124, 140, 170), moss=(70, 130, 106)),
@@ -1588,12 +1637,69 @@ def tile_art(t, K, theme, var, phase=0, light=None):
     return art
 
 
-def sprite(key, grid, cols, K):
+def hi_cells(grid, cols):
+    """The colours of a 12x12 grid: a letter its colour, an upper-case one that colour in shadow, "*" a glint,
+    "#" ink, "." see-through."""
+    out = []
+    for row in grid:
+        line = []
+        for ch in row:
+            if ch == ".":
+                line.append(None)
+            elif ch == "*":
+                line.append(GLINT)
+            elif ch == "#":
+                line.append(INK)
+            elif ch.isupper():
+                line.append(shade(cols[ch.lower()], 0.62))
+            else:
+                line.append(cols[ch])
+        out.append(line)
+    return out
+
+
+def light_art(art, K):
+    """Light a big sprite per screen pixel (the idea of Spr.hires in propwash.py): a softened silhouette gives
+    the body volume - a little brighter where it faces the light at the top left, darker away from it."""
+    r = max(1, K // 8)
+    m = [[0.0 if c is None else 1.0 for c in row] for row in art]
+    for _ in range(2):                                   # two box blurs ~ a soft round falloff
+        m = [[sum(row[max(0, x - r):x + r + 1]) / (2 * r + 1) for x in range(K)] for row in m]
+        m = [[sum(m[yy][x] for yy in range(max(0, y - r), min(K, y + r + 1))) / (2 * r + 1) for x in range(K)]
+             for y in range(K)]
+    hi, lo = (255, 248, 230), (14, 12, 24)
+    out = []
+    for y in range(K):
+        row, mr = art[y], m[y]
+        mu, md = m[y - 1] if y > 0 else mr, m[y + 1] if y < K - 1 else mr
+        line = []
+        for x in range(K):
+            c = row[x]
+            if c is None or c == GLINT or c == INK:
+                line.append(c)
+                continue
+            gx = (mr[x + 1] if x < K - 1 else 0.0) - (mr[x - 1] if x > 0 else 0.0)
+            gy = md[x] - mu[x]
+            k = (gx + gy) * 1.2 * r + 0.06 - 0.16 * y / K
+            k = max(-0.32, min(0.28, k))
+            line.append(mix(c, hi, k * 0.6) if k > 0 else mix(c, lo, -k))
+        out.append(line)
+    return out
+
+
+def sprite(key, grid, cols, K, hi=None):
+    """A sprite at tile size K, built once: the 6x6 grid smoothed up in small windows, the 12x12 grid (real
+    detail, lit per pixel) from K = HI_ART on."""
     k = (key, K)
     s = _SPRS.get(k)
     if s is None:
-        cells = [[cols.get(ch) if ch != "." else None for ch in row] for row in grid]
-        s = scale_art(cells, K, K)
+        if hi is not None and K >= HI_ART:
+            s = scale_art(hi_cells(hi, cols), K, K)
+            if K >= 12:
+                s = light_art(s, K)
+        else:
+            cells = [[cols.get(ch) if ch != "." else None for ch in row] for row in grid]
+            s = scale_art(cells, K, K)
         _SPRS[k] = s
     return s
 
@@ -1614,20 +1720,20 @@ def blit(cv, art, x0, y0, dim=None):
 
 
 def item_art(g, it, K):
-    key = ("item", it.kind, it.sub if it.kind == "potion" else "", K)
+    key = ("item", it.kind, g.looks[it.sub] if it.kind == "potion" else "", K)    # looks change every run
     if it.kind == "potion":
         cols = dict(c=(200, 190, 170), g=POT_COLS[g.looks[it.sub]])
     else:
         cols = dict(p=(236, 226, 196), t=(150, 120, 90), s=(220, 220, 236), h=(130, 90, 50), a=(150, 160, 180),
                     w=(170, 130, 90), b=(190, 130, 70), y=(250, 210, 70))
         cols["t"] = (150, 120, 90) if it.kind == "scroll" else (180, 220, 255)
-    return sprite(key, ITEM_SPR[it.kind], cols, K)
+    return sprite(key, ITEM_SPR[it.kind], cols, K, ITEM_SPR_HI[it.kind])
 
 
 def layout(cols, rows, hud):
     play = rows - 2 if hud else rows
     W, H = cols, play * 2
-    K = clamp(min(W // 20, H // 10), 3, 9)
+    K = clamp(min(W // 20, H // 10), 3, 24)     # about 20 x 10 tiles in view, finer pixels in a bigger window
     return W, H, K, (1 if hud else 0)
 
 
@@ -1667,9 +1773,9 @@ def render(g, cols, rows, hud=True):
     for m in fl.mons:
         if g.visible(m) and cx <= m.x < cx + vw and cy <= m.y < cy + vh:
             v = MONS[m.kind]
-            art = sprite(m.kind, SPRITES[v[9]], v[10], K)
+            art = sprite(m.kind, SPRITES[v[9]], v[10], K, SPRITES_HI[v[9]])
             blit(cv, art, padx + (m.x - cx) * K, pady + oy + (m.y - cy) * K, 0.35 if (not m.awake or m.sleep) else None)
-    art = sprite("hero-" + h.cls, SPRITES["hum"], HERO_COLS[h.cls], K)
+    art = sprite("hero-" + h.cls, SPRITES["hum"], HERO_COLS[h.cls], K, SPRITES_HI["hum"])
     blit(cv, art, padx + (h.x - cx) * K, pady + oy + (h.y - cy) * K, 0.5 if h.vanish else None)
     for x, y, c, ttl in g.fx:
         if cx <= x < cx + vw and cy <= y < cy + vh:
@@ -2291,6 +2397,30 @@ def selftest():
             if not g.start_explore():
                 break
     assert g.turn - t0_ > 20
+    # art: the 12x12 grids, a colour for every letter where it is used, sprites built at five tile sizes (the
+    # small ones exactly as before), the tile size grows with the window, a huge window renders
+    for small, big in ((SPRITES, SPRITES_HI), (ITEM_SPR, ITEM_SPR_HI)):
+        assert set(small) == set(big)
+        for k, grid in big.items():
+            assert len(grid) == 12 and all(len(r) == 12 for r in grid), k
+            assert set("".join(grid)) - set(".*#") <= {c for c in "".join(small[k]) if c != "."} | \
+                {c.upper() for c in "".join(small[k])}, "new letters in %s" % k
+    g = Game("Hexer", seed=40)
+    users = [(k, v[9], v[10]) for k, v in MONS.items()] + [("hero-" + c, "hum", HERO_COLS[c]) for c in CLASS_NAMES]
+    for name, spr, cols in users:
+        for grid in (SPRITES[spr], SPRITES_HI[spr]):
+            need = {c.lower() for c in "".join(grid)} - set(".*#")
+            assert need <= set(cols), "%s: no colour for %s" % (name, need - set(cols))
+    for K in (3, 6, 9, 12, 18):
+        arts = [sprite(n, SPRITES[spr], cols, K, SPRITES_HI[spr]) for n, spr, cols in users]
+        arts += [item_art(g, Item(kind, "healing" if kind == "potion" else None), K) for kind in ITEM_SPR]
+        assert all(len(a) == K and all(len(r) == K for r in a) for a in arts), K
+        assert K < 6 or all(any(c is not None for r in a for c in r) for a in arts), K   # (at 3 a wand is too thin)
+        name, spr, cols = users[0]
+        plain = scale_art([[cols.get(c) for c in r] for r in SPRITES[spr]], K, K)
+        assert (sprite(name, SPRITES[spr], cols, K, SPRITES_HI[spr]) == plain) == (K < HI_ART), K
+    assert [layout(c, r, True)[2] for c, r in ((60, 22), (120, 40), (200, 60), (300, 95), (900, 300))] == [3, 6, 10, 15, 24]
+    render(Game("Warden", seed=41), 300, 95).emit()
     # titles at three sizes, a death screen, auto mode
     for cols, rows in ((60, 22), (100, 32), (180, 50)):
         d = TitleDemo()
@@ -2314,7 +2444,7 @@ def selftest():
     assert term.frames > 5 and not term.script
     assert not os.path.exists(tmp), "auto mode or the demo wrote a score"
     print("Self-test ok: 120 floors connected (%d caves, %d halls), FOV, combat, backstab, splitting, identification, "
-          "inventory, prompts, bot reached floors %s, mouse travel, explore, titles, auto mode (%.1fs)"
+          "inventory, prompts, bot reached floors %s, mouse travel, explore, sprite art at 5 sizes, titles, auto mode (%.1fs)"
           % (caves, halls, depths, time.time() - t0))
 
 
