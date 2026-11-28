@@ -2667,7 +2667,7 @@ def play(term, ctl, course, n):
 # The LAN game: two to four computers, every player at their own (see arcadenet)
 # =============================================================================================
 LAN_PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-             "V                 view", "Q                 end the round for everyone", "", "(the others wait)"]
+             "V                 view", "R                 font size", "Q                 end the round for everyone", "", "(the others wait)"]
 
 
 def lan_spec(demo, course):

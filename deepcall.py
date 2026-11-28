@@ -1614,6 +1614,7 @@ HELP = [
 ]
 PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
          "V                 view: pixels / ASCII / mono",
+         "R                 font: normal / fine / finer",
          "Q                 quit to the menu"]
 
 

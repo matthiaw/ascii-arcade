@@ -774,13 +774,24 @@ def submit(game, mode, value, lower_is_better=False):
 # The keys every game shares: Esc / P pause menu, Q quits from it, ? help, Enter / Space confirm
 # =============================================================================================
 PAUSE_LINES = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-               "V                 view: pixels / ASCII / mono", "Q                 quit to the menu"]
+               "V                 view: pixels / ASCII / mono", "R                 font: normal / fine / finer",
+               "Q                 quit to the menu"]
+
+
+ZOOM_NOTE = [""]     # why the last R in a pause menu did nothing (empty when it worked)
+
+
+def zoom_key():
+    """R in a pause menu: the terminal's font one step smaller (normal -> fine -> finer -> normal), so the game
+    gets more, finer pixels; the window keeps its size on screen."""
+    import arcadezoom
+    ZOOM_NOTE[0] = arcadezoom.in_game_cycle()
 
 
 def shared_key(k, paused, pause_keys=("esc", "p", "q"), view_key=True):
     """What a key means for the shared in-game controls: 'pause', 'resume', 'quit', 'help',
     'sound' (M in the pause menu: sound on / off), 'view' (V: the next view, pixels / ASCII / mono, already
-    switched), 'eaten' (swallowed while paused) or None (the game's own key). view_key=False leaves V to the
+    switched), 'zoom' (R in the pause menu: the next font size, already switched), 'eaten' (swallowed while paused) or None (the game's own key). view_key=False leaves V to the
     game while it plays; the pause menu still switches the view."""
     if paused:
         if k in ("esc", "p", "enter", " "):
@@ -794,6 +805,9 @@ def shared_key(k, paused, pause_keys=("esc", "p", "q"), view_key=True):
         if k == "v":
             cycle_view()
             return "view"
+        if k == "r":
+            zoom_key()
+            return "zoom"
         return "eaten"
     if k in pause_keys:
         return "pause"

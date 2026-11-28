@@ -892,8 +892,9 @@ def set_pixels(mode):
 
 
 def run_game(g):
-    code = subprocess.call([sys.executable, os.path.join(HERE, g["file"])], cwd=HERE)
+    code = subprocess.call([sys.executable, os.path.join(HERE, g["file"])], cwd=HERE, env=arcadezoom.env_for_game())
     arcadekit.VIEW_MODE = arcadekit._view_mode()      # the game may have switched the view (V)
+    arcadezoom.sync_after_game()                      # ... or the font (R in its pause menu)
     return code
 
 

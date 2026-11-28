@@ -241,3 +241,44 @@ def cycle():
         return err
     save_settings(zoom=nxt)
     return ""
+
+
+# -- R in a game's pause menu ---------------------------------------------------------------------------
+# A game runs as its own process. Started from the launcher it gets the current level in ARCADE_ZOOM; a level
+# chosen in the game is saved, and the launcher takes it over when the game ends (sync) and undoes it on quit.
+# A game started on its own puts the font back itself when it ends.
+_RESTORE_AT_EXIT = []
+
+
+def in_game_cycle():
+    """R in a game's pause menu: the next font level, right away. Returns a short note on failure, else ""."""
+    launched = "ARCADE_ZOOM" in os.environ
+    if not _RESTORE_AT_EXIT and not ZOOM.active:
+        lvl = os.environ.get("ARCADE_ZOOM", "normal")
+        ZOOM.level = lvl if lvl in LEVELS else "normal"
+    nxt = LEVELS[(LEVELS.index(ZOOM.level) + 1) % len(LEVELS)]
+    err = ZOOM.apply(nxt)
+    if err:
+        return err
+    if launched:
+        save_settings(zoom=nxt)
+        os.environ["ARCADE_ZOOM"] = nxt
+    elif not _RESTORE_AT_EXIT:
+        import atexit
+        _RESTORE_AT_EXIT.append(True)
+        atexit.register(ZOOM.restore)
+    return ""
+
+
+def env_for_game():
+    """The environment for a game started from the launcher: it carries the current level."""
+    env = dict(os.environ)
+    env["ARCADE_ZOOM"] = ZOOM.level
+    return env
+
+
+def sync_after_game():
+    """After a game: take over a level the player picked in its pause menu."""
+    lvl = load_settings().get("zoom", "normal")
+    if lvl in LEVELS and lvl != ZOOM.level and ZOOM.available():
+        ZOOM.level, ZOOM.active = lvl, lvl != "normal"

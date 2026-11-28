@@ -32,6 +32,26 @@ from collections import Counter, deque
 
 from arcadekit import scale_art
 
+try:
+    import arcadezoom
+except ImportError:                     # pragma: no cover - arcadezoom ships with the arcade
+    arcadezoom = None
+
+
+def zoom_step():
+    """R: the terminal's font one step smaller (normal -> fine -> finer -> normal): the map tiles get more,
+    finer pixels at the same size on screen. Returns a note when the terminal cannot do it, else ""."""
+    if arcadezoom is None:
+        return "Press Cmd - (or Ctrl -) for finer pixels."
+    return arcadezoom.in_game_cycle()
+
+
+def zoom_level():
+    if arcadezoom is None:
+        return "normal"
+    return arcadezoom.ZOOM.level if (arcadezoom.ZOOM.active or arcadezoom._RESTORE_AT_EXIT) else \
+        os.environ.get("ARCADE_ZOOM", "normal")
+
 SAVE_PATH = os.path.expanduser("~/.emberfall_save.json")
 MIN_W, MIN_H = 70, 22
 SIDE_W = 34      # side panel width on a roomy terminal (narrower on small ones, see UI.layout)
@@ -6464,6 +6484,882 @@ ITEM8 = {
     "^": ("........", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "........"),
     "%": ("........", "........", "..#.....", ".###.#..", "..#.###.", "....#...", "........", "........"),
 }
+# --- finer art: 16x16 pixels per tile, used for fine tiles of 12 px and more (fine_chars) ------------
+# HI16 maps an 8x8 grid (the exact rows tuple) to its 16x16 version in the same palette, so a big window
+# shows leaves, bark, mortar, grain, hinges and glints instead of the 8x8 art blown up. Any rows tuple can
+# be added (figures too). Ground-material letters (FINE_MAT_CHARS) stay where the 8x8 art has ground, so
+# the ground textures and cast shadows of fine_tile still work.
+HI16 = {
+    SPRITES8[T_ROCK][0]: (
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "gggggxxxxxxggggg",
+        "ggggxSSSSSSxxggg",
+        "gggxSSSSSsssxxgg",
+        "ggxSSSSsssssssxg",
+        "gxSSSssssXsssxxg",
+        "gxSSsssssXssssxg",
+        "xSSsssssXsssssxg",
+        "xSsssssXXssssxxx",
+        "xsssssssssssxxxx",
+        "xxsssssssssxxxxg",
+        "gxxxssssxxxxxxgg",
+        "ggdxxxxxxxxxxdgg",
+        "gggddddddddddggg",
+        "gggggggggggggggg"),
+    SPRITES8[T_TREE][0]: (
+        "gggggkkkkkkggggg",
+        "gggkkLLLLlLkkggg",
+        "ggkLLLLllkLLlkgg",
+        "gkLLLlllkLLLllkg",
+        "gkLLllkkLLllllkg",
+        "kLLlllkLLlllklkk",
+        "kLllkkLLllllkLlk",
+        "kllkLLlllkkkLllk",
+        "kllkLllllkLLlllk",
+        "kkllllllkLLlllkk",
+        "gkkllllkLlllllkg",
+        "ggkkkllklllkkkgg",
+        "gggggkkvtTkkgggg",
+        "ggggggvttTgggggg",
+        "gggggdvttTTdgggg",
+        "ggggddvttTTddggg"),
+    SPRITES8[T_TREE][1]: (
+        "gggggggkkggggggg",
+        "ggggggkLlkgggggg",
+        "gggggkLLllkggggg",
+        "ggggkLLllllkgggg",
+        "gggkLlLllklkkggg",
+        "ggggkkLllkkkgggg",
+        "gggggkLLllkggggg",
+        "ggggkLLlllllkggg",
+        "gggkLLlLllklkkgg",
+        "ggkLlLllllllklkg",
+        "gkkLlllklllllkkk",
+        "gkkkkllkkllkkkkg",
+        "gggggggvtTgggggg",
+        "gggggggvtTgggggg",
+        "gggggggvttgggggg",
+        "ggggggdvtTdggggg"),
+    SPRITES8[T_TREE][2]: (
+        "gggggkkkkkkggggg",
+        "gggkkLlLLLLkkggg",
+        "ggklLLkllLLLLkgg",
+        "gkllLLLklllLLLkg",
+        "gkllllLLkkllLLkg",
+        "kklklllLLklllLLk",
+        "klLkllllLLkkllLk",
+        "kllLkkklllLLkllk",
+        "klllLLkllllLkllk",
+        "kklllLLkllllllkk",
+        "gklllllLkllllkkg",
+        "ggkkklllkllkkkgg",
+        "ggggkktTvkkggggg",
+        "ggggggtTTvgggggg",
+        "ggggdttTTvdggggg",
+        "gggddttTTvddgggg"),
+    SPRITES8[T_BUSH][0]: (
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "gggggkkkkkkggggg",
+        "ggggkLLLkLLkkggg",
+        "gggkLLllkLLlkkgg",
+        "ggkLLlZlkLllllkg",
+        "gkLLllkLLllklkkg",
+        "gkLlllkLlllkLlkg",
+        "gklllkllZllkllkg",
+        "gkkllllllkllllkg",
+        "ggkkllklllllkkgg",
+        "gggkkkkkkkkkkggg",
+        "ggggdddddddddggg",
+        "gggggggggggggggg",
+        "gggggggggggggggg"),
+    SPRITES8[T_FLOWER][0]: (
+        "gggggggggggggggg",
+        "gggiggggggggIggg",
+        "ggiIiggggggIyIgg",
+        "gggiggggggggIggg",
+        "gdglLggggggglLgg",
+        "gggggggggggggggg",
+        "ggggggggiggggggg",
+        "gggggggiIigggggg",
+        "ggggggggiggggggg",
+        "ggggggdglLgggigg",
+        "gggIggggggggiIig",
+        "ggIyIggggggggigg",
+        "gggIgggggIggglLg",
+        "ggglLgggIiIggggg",
+        "gggggggggIggdggg",
+        "ggggggggglLggggg"),
+    SPRITES8[T_MUSH][0]: (
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "gggggg3333gggggg",
+        "gggg333O33333ggg",
+        "ggg3O3333333O3gg",
+        "ggg33333O33333gg",
+        "ggg3333333333ggg",
+        "gggNNNNNNNNNNggg",
+        "ggggggOOOOgggggg",
+        "ggggggOOO0gggggg",
+        "gggggdOOO0ggg33g",
+        "gggggdOOO0gg3O33",
+        "ggggggOOO0gg3333",
+        "gggggddddggggNNg",
+        "ggggggggggggdO0d",
+        "gggggggggggggddg"),
+    SPRITES8[T_CROPS][0]: (
+        "I1I2I1I2I1I2I1I2",
+        "1I1I1I1I1I1I1I1I",
+        "I121I121I121I121",
+        "2I2I2I2I2I2I2I2I",
+        "2222222222222222",
+        "22R2222R2222R222",
+        "rrrrRrrrrrrRrrrr",
+        "RRRRRRRRRRRRRRRR",
+        "2I1I2I1I2I1I2I1I",
+        "I1I1I1I1I1I1I1I1",
+        "1I21I21I21I21I21",
+        "I2I2I2I2I2I2I2I2",
+        "2222222222222222",
+        "2222R2222R2222R2",
+        "rrRrrrrrRrrrrrrr",
+        "RRRRRRRRRRRRRRRR"),
+    SPRITES8[T_FIRE][1][0]: (
+        "zzzzzzzzzzzzzzzz",
+        "zzzzzzzzzzzzfzzz",
+        "zzzzzzzFzzzzzzzz",
+        "zzzzzzFFzzzzzzzz",
+        "zzzzzzFFfzzzzzzz",
+        "zzzzzfFYFfzzzzzz",
+        "zzzzefFYFfzezzzz",
+        "zzzzefFYYFfezzzz",
+        "zzzefFYYYFFfezzz",
+        "zzefFFYYYFFfezzz",
+        "zzeffFFYFFFffezz",
+        "zzefffFFFFfffezz",
+        "zzeeffffffffeezz",
+        "zztTTeeTtTeeTTzz",
+        "ztTTTtTTTTtTTTTz",
+        "zzTTTTTTTTTTTTzz"),
+    SPRITES8[T_FIRE][1][1]: (
+        "zzzzzzzzzzzzzzzz",
+        "zzzfzzzzzzzzzzzz",
+        "zzzzzzzzFzzzzzzz",
+        "zzzzzzzzFFzzzzzz",
+        "zzzzzzzfFFzzzzzz",
+        "zzzzzzfFYFfzzzzz",
+        "zzzzezfFYFfezzzz",
+        "zzzzefFYYFfezzzz",
+        "zzzefFFYYYFfezzz",
+        "zzzefFFYYYFFfezz",
+        "zzeffFFFYFFffezz",
+        "zzefffFFFFfffezz",
+        "zzeeffffffffeezz",
+        "zzTTeeTtTTeeTtzz",
+        "zTTTTtTTTTtTTTtz",
+        "zzTTTTTTTTTTTTzz"),
+    SPRITES8[T_PALEFIRE][1][0]: (
+        "8888888888888888",
+        "8888888P88888888",
+        "888888QP88888888",
+        "888888QQP8888888",
+        "88888PQQP8888888",
+        "88888PQ6QP888888",
+        "8888PQQ6QP888888",
+        "8888PQ66QQP88888",
+        "888PQQ66QQP88888",
+        "888PQQQ6QQQP8888",
+        "888PPQQQQQPP8888",
+        "8888PPQQQPP88888",
+        "88sSSSSSSSSSSs88",
+        "888sssssssssss88",
+        "8888xxxxxxxxx888",
+        "88xxxxxxxxxxxx88"),
+    SPRITES8[T_PALEFIRE][1][1]: (
+        "8888888888888888",
+        "88888888P8888888",
+        "88888888PQ888888",
+        "8888888PQQ888888",
+        "8888888PQQP88888",
+        "888888PQ6QP88888",
+        "888888PQ6QQP8888",
+        "88888PQQ66QP8888",
+        "88888PQQ66QQP888",
+        "8888PQQQ6QQQP888",
+        "8888PPQQQQQPP888",
+        "88888PPQQQPP8888",
+        "88sSSSSSSSSSSs88",
+        "888sssssssssss88",
+        "8888xxxxxxxxx888",
+        "88xxxxxxxxxxxx88"),
+    SPRITES8[T_TORCH][1][0]: (
+        "AAAAAAAFAAAAAAAq",
+        "AaaaaaFYaaaaaaaq",
+        "aaaaafFYfaaaaanq",
+        "qqqqqfYFfqqqqqqq",
+        "AAAqAeffAAAqAAAA",
+        "aaaqAaeaaaaqAaaa",
+        "aanqaaDvanaqaaaa",
+        "qqqqqqEEqqqqqqqq",
+        "AAAAA0000AAAAAAq",
+        "Aaaaa9999aaaaaaq",
+        "aaanaaEEaaaaaaaq",
+        "qqqqqqEEqqqqqqqq",
+        "AAAqAAAAAAAqAAAA",
+        "aaaqAaaaaaaqAaaa",
+        "aaaqaaanaaaqaana",
+        "qqqqqqqqqqqqqqqq"),
+    SPRITES8[T_TORCH][1][1]: (
+        "AAAAAAAqFAAAAAAq",
+        "AaaaaaaYFaaaaaaq",
+        "aaaaafYFfaaaaanq",
+        "qqqqqfFYfqqqqqqq",
+        "AAAqAffeAAAqAAAA",
+        "aaaqAaeaaaaqAaaa",
+        "aanqaaDvanaqaaaa",
+        "qqqqqqEEqqqqqqqq",
+        "AAAAA0000AAAAAAq",
+        "Aaaaa9999aaaaaaq",
+        "aaanaaEEaaaaaaaq",
+        "qqqqqqEEqqqqqqqq",
+        "AAAqAAAAAAAqAAAA",
+        "aaaqAaaaaaaqAaaa",
+        "aaaqaaanaaaqaana",
+        "qqqqqqqqqqqqqqqq"),
+    SPRITES8[T_HOARD][1][0]: (
+        "cccccc2YYycccccc",
+        "ccccyoQyyo2ccccc",
+        "cccy2YYy2YYycccc",
+        "ccyo2yyo2yyo2ccc",
+        "cc2YYy2YYV2YYycc",
+        "co2yyo2yy2Qyyocc",
+        "cYYy2YYy2YYy2YYc",
+        "cyyo3yyo2yyo2yyc",
+        "Yy2Y2y2YYy2YYy2c",
+        "yo2Qyo2yyo2Byo2c",
+        "2YYy2YYy2YY22YYy",
+        "2yyo2yyo2yyo2yyo",
+        "Yy2YYy2ZYy2YYy2Y",
+        "yo2yyo22yo2yQo2c",
+        "cYYy2YYy2YYy2Ycc",
+        "ccco2yyo2yyocccc"),
+    SPRITES8[T_HOARD][1][1]: (
+        "cccccc2YYycccccc",
+        "ccccyo2yyQ2ccccc",
+        "cccy2YYy2YYycccc",
+        "ccyo2yyo2yyo2ccc",
+        "cc2YYy2YYV2YYycc",
+        "co2yyQ2yy22yyocc",
+        "cYYy2YYy2YYy2YYc",
+        "cyyo3yyo2yyo2yyc",
+        "Yy2Y2y2YYy2YYy2c",
+        "yo2yyo2yyo2ByQ2c",
+        "2YYy2YYy2YY22YYy",
+        "2yyo2yyo2yyo2yyo",
+        "Yy2YYy2ZYy2YYy2Y",
+        "yo2yyoQ2yo2yyo2c",
+        "cYYy2YYy2YYy2Ycc",
+        "ccco2yyo2yyocccc"),
+    SPRITES8[T_BRIDGE][0]: (
+        "vvvvvvvvvvvvvvvv",
+        "vvvvvvvvvvvvvvvv",
+        "wWwwwwwWwwwwwWww",
+        "wwwwWwwwwwwWwwww",
+        "wwwwwwWwwwwwwwww",
+        "vvvvvvvvvvvvvvvv",
+        "wwwWwwwwwwwwwWww",
+        "wwwwwwwwWwwwwwww",
+        "wwWwwwwwwwwWwwww",
+        "vvvvvvvvvvvvvvvv",
+        "wwwwwWwwwwwwwwww",
+        "wwWwwwwwwwWwwwww",
+        "wwwwwwwwWwwwwwWw",
+        "vvvvvvvvvvvvvvvv",
+        "uuuuuuuuuuuuuuuu",
+        "uuuuuuuuuuuuuuuu"),
+    SPRITES8[T_DOOR][0]: (
+        "qqqqqqqqqqqqqqqq",
+        "qEEEEEEEEEEEEEEq",
+        "qEWDDEWDDDEWDDEq",
+        "qEWDDEWDDDEWDDEq",
+        "qE0999799979DDEq",
+        "qEWDDEWDDDEWDDEq",
+        "qEWDDEWDDDEWDDEq",
+        "qEDDDEDDDDEDDDEq",
+        "qEDDDEDDDDEDKDEq",
+        "qEDDDEDDDDEKyKEq",
+        "qEDDDEDDDDEDKDEq",
+        "qE0999799979DDEq",
+        "qEDDDEDDDDEDDDEq",
+        "qEDDDEDDDDEDDDEq",
+        "qEDDDEDDDDEDDDEq",
+        "qEDDDEDDDDEDDDEq"),
+    SPRITES8[T_ODOOR][0]: (
+        "qqqqqqqqqqqqqqqq",
+        "qqEEEEEEEEEEEEqq",
+        "qqED88888888DEqq",
+        "qqED87777777DEqq",
+        "qqE977777777DEqq",
+        "qqED77777777DEqq",
+        "qqED77777777DEqq",
+        "qqED77777777DEqq",
+        "qqED77777777DEqq",
+        "qqED77777777DEqq",
+        "qqE977777777DEqq",
+        "qqED77777777DEqq",
+        "qqEDwwwwwwwwDEqq",
+        "qqEDwwwwwwwwDEqq",
+        "qqEDvvvvvvvvDEqq",
+        "qqEDwwwwwwwwDEqq"),
+    SPRITES8[T_TABLE][0]: (
+        "w##############w",
+        "#++++++++++++++#",
+        "#+JJJJJJJJJJJJJ#",
+        "#JJJJJJJJJJJJJJ#",
+        "#WWWWWWWWW#WWWW#",
+        "#+JJJJJJJJ#JJJJ#",
+        "#JJJJJJJJJ#JJJJ#",
+        "#JJJJJJJJJJJJJJ#",
+        "#%%%%%%%%%%%%%%#",
+        "################",
+        "#J%%%%%%%%%%%%J#",
+        "#J%%%%%%%%%%%%J#",
+        "#%############%#",
+        "v#%vvvvvvvvvv%#v",
+        "v##vvvvvvvvvv##v",
+        "vv#vvvvvvvvvv#vv"),
+    SPRITES8[T_CHAIR][0]: (
+        "wwwwwwwwwvwwwwww",
+        "wwwwwwwwwvwwwwww",
+        "wwww########wwww",
+        "wwww#+JJ+JJ#wwww",
+        "wwww#J#JJ#J#wwww",
+        "wwww#J#JJ#J#wwww",
+        "ww############ww",
+        "ww#++++++JJJJ#ww",
+        "ww#+JJJJJJJJJ#ww",
+        "ww#JJJJJJJJJJ#ww",
+        "ww############ww",
+        "ww#%wwwwwwww%#ww",
+        "ww##wwwwwwww##ww",
+        "ww##wwwwwwww##ww",
+        "ww##wwwwwwww##ww",
+        "vv##vvvvvvvv##vv"),
+    SPRITES8[T_COUNTER][0]: (
+        "DDDDDDDDDDDDDDDD",
+        "DDDDEDDDDDDDDEDD",
+        "WWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW",
+        "DDDDDDDDDDDDDDDD",
+        "DDDDDDDDDDDDDDDD",
+        "EEEEEEEEEEEEEEEE",
+        "EEEEEEEEEEEEEEEE",
+        "DDDEDDDDDEDDDDDE",
+        "DDDEDWWWDEDWWWDE",
+        "DDDEDWDEDEDWDEDE",
+        "DDDEDWDEDEDWDEDE",
+        "DDDEDWDEDEDWDEDE",
+        "DDDEDEEEDEDEEEDE",
+        "DDDEDDDDDEDDDDDE",
+        "EEEEEEEEEEEEEEEE"),
+    SPRITES8[T_BED][0]: (
+        "EEEEEEEEEEEEEEEE",
+        "E66666644666666E",
+        "E46666644666664E",
+        "E44666644466664E",
+        "E44444444444444E",
+        "E66666666666666E",
+        "EB55uB55uB55uB5E",
+        "E555u555u555u55E",
+        "E555u555u555u55E",
+        "EuuuuuuuuuuuuuuE",
+        "EB55uB55uB55uB5E",
+        "E555u555u555u55E",
+        "E555u555u555u55E",
+        "EuuuuuuuuuuuuuuE",
+        "EB55uB55uB55uB5E",
+        "EEEEEEEEEEEEEEEE"),
+    SPRITES8[T_BARREL][0]: (
+        "wwwwwwwwvwwwwwww",
+        "wwwwwwwwvwwwwwww",
+        "wwwwEEEEEEEEwwww",
+        "wwwEDJJDDDDDEwww",
+        "wwEDJDDDEDDDDEww",
+        "wwEEDDDDDDDDEEww",
+        "ww400000000009ww",
+        "wE999999999999Ew",
+        "wEJDDDEDDDEDDDEw",
+        "wEJDDDEDDDEDDDEw",
+        "wEJDDDEDDDEDDDEw",
+        "ww400000000009ww",
+        "ww999999999999ww",
+        "wwEJDDEDDDEDDEww",
+        "wwwEEDDDDDDEEwww",
+        "wwwwEEEEEEEEwwww"),
+    SPRITES8[T_ALTAR][0]: (
+        "xxxxxxxxxxxxxxxx",
+        "xSSSSSSZZSSSSSSx",
+        "SS4SSSSZNSSSSSSS",
+        "SSSSSSSZNSSSS4SS",
+        "SSSSSSSZNSSSSSSS",
+        "sssssssZNssssssS",
+        "sssssssZNsssssss",
+        "xxxxxxxZNxxxxxxx",
+        "xxsSsssZNsssxxxx",
+        "xxsSsssZNsssxxxx",
+        "xxsSsssyysssxxxx",
+        "xxsSsxxxxxsxxxxx",
+        "xxsSsxVVVxsxxxxx",
+        "xxsSsxxxxxsxxxxx",
+        "xxsSssssssssxxxx",
+        "xxxxxxxxxxxxxxxx"),
+    SPRITES8[T_GRAVE][0]: (
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "gggggg0000gggggg",
+        "ggggg099999xgggg",
+        "gggg0999999xgggg",
+        "gggg099xS99xgggg",
+        "gggg09xxxS9xgggg",
+        "gggg099SS99xgggg",
+        "gggg099xS99xgggg",
+        "gggg099xS99xgggg",
+        "gggg0l9999SxGggg",
+        "gggg0ll999Sxgggg",
+        "gggg0999999xgggg",
+        "ggdd0999999xddgg",
+        "gggddxxxxxxddggg",
+        "gggggggggggggggg"),
+    SPRITES8[T_FENCE][0]: (
+        "gggggggggggggggg",
+        "gggggggggggggggg",
+        "ggtTggggggggtTgg",
+        "ggtTggggggggtTgg",
+        "ttt9tttttttttt9t",
+        "TTtTTTTTTTTTtTTT",
+        "ggtTggggggggtTgg",
+        "ggtTggggggggtTgg",
+        "ttt9ttvtttttvt9t",
+        "TTtTTTTTTTTTtTTT",
+        "ggtTggggggggtTgg",
+        "ggtTggggggggtTgg",
+        "ggtTggggggggtTgg",
+        "gdtTddggggddtTdg",
+        "gggggggggggggggg",
+        "gggggggggggggggg"),
+    SPRITES8[T_WELL][0]: (
+        "gggggggggggggggg",
+        "gggsSSSxSSSSsggg",
+        "ggsSSSSxSSSSSsgg",
+        "sSxxxxxxxxxxxxSs",
+        "sSxuuuuuuuuuuxSs",
+        "xsxuubbbbbbuuxsx",
+        "sSxubbBBbbbbuxSs",
+        "sSxubbbbbBbbuxSs",
+        "xsxuubbbbbbuuxsx",
+        "sSxuuuuuuuuuuxSs",
+        "SSSSSSSSSSSSSSSS",
+        "ssssxsssssxsssss",
+        "ggssxssssssxsSgg",
+        "ggxxxxxxxxxxxxgg",
+        "gggggggggggggggg",
+        "gggggggggggggggg"),
+    SPRITES8[T_EXIT][0]: (
+        "rrrrrrrrrrrrrrrr",
+        "rrrrrrrrrrrrrrrr",
+        "rrrrrrrYrrrrrrrr",
+        "rrrrrrrYYrrrrrrr",
+        "rrrrrrrYYYrrrrrr",
+        "rrrrrrrYYYYrrrrr",
+        "YYYYYYYYYYYYrrrr",
+        "YYYYYYYYYYYYYrrr",
+        "YYYYYYYYYYYYyrrr",
+        "yyyyyyyYYYYyrrrr",
+        "rrrrrrrYYYyrrrrr",
+        "rrrrrrrYYyrrrrrr",
+        "rrrrrrrYyrrrrrrr",
+        "rrrrrrryrrrrrrrr",
+        "rrrrrrrrrrrrrrrr",
+        "rrrrrrrrrrrrrrrr"),
+    SPRITES8[T_SDOWN][0]: (
+        "SSSSSSSSSSSSSSSS",
+        "ssss9sssssssssss",
+        "xxxxxxxxxxxxxxxx",
+        "XxxxxxxxxxxxxxxX",
+        "xsSSSSSSSSSSSSsx",
+        "xssssssssss9sssx",
+        "XxxxxxxxxxxxxxxX",
+        "8XxxxxxxxxxxxxX8",
+        "8xsSSSSSSSSSSsx8",
+        "8xssssssssssssx8",
+        "88XxxxxxxxxxxX88",
+        "88XXxxxxxxxxXX88",
+        "8888sSSSSSSs8888",
+        "8888xssssssx8888",
+        "88888xxxxxx88888",
+        "8888888888888888"),
+    SPRITES8[T_SUP][0]: (
+        "8888888888888888",
+        "88888SSSSSS88888",
+        "8888sSSSSSSs8888",
+        "8888ssssssss8888",
+        "888xxxxxxxxxx888",
+        "88xxxxxxxxxxxx88",
+        "8xsSSSSSSSSSSsx8",
+        "xsssssssss9ssssx",
+        "xxxxxxxxxxxxxxxx",
+        "XxxxxxxxxxxxxxxX",
+        "sSSSSSSSSSSSSSSs",
+        "ssss9sssssssssss",
+        "xxxxxxxxxxxxxxxx",
+        "XxxxxxxxxxxxxxxX",
+        "SSSSSSSSSSSSSSSS",
+        "ssssssssss9sssss"),
+    SPRITES8[T_PILLAR][0]: (
+        "ssSSSSSSSSSSSSss",
+        "sxSSSSSSSSSSSSxs",
+        "ssxxxxxxxxxxxxss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsS9sxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "sssxS4SsSSsxxsss",
+        "ssxSSSSSSSSSSxss",
+        "sxSSSSSSSSSSSSxs",
+        "xxxxxxxxxxxxxxxx"),
+    SPRITES8[T_SEAL][1][0]: (
+        "UUUUUUUUUUUUUUUU",
+        "VUUUUVVVVVVUUUUU",
+        "UUUUVVUUUUVVUUUU",
+        "UUUVUUUVVVVUVUUU",
+        "VUVUUUUVVUUUUVUU",
+        "UVVVUUUVVUUUUVVU",
+        "UVUVVVVVVVVVUUVU",
+        "UVUUVVVQUVVVUUVU",
+        "UVUUUVVUQVVUUUVU",
+        "UVUUUUVVVVUUVUVU",
+        "UVVUUVVVVVVUVVVU",
+        "UUVUUVUUUUVUUVUU",
+        "VUUVUVVUUUUUVUUU",
+        "UUUUVVUUUUVVUVUU",
+        "UUUUUVVVVVVUUUUU",
+        "UUUUUUUUUUUUUUUU"),
+    SPRITES8[T_SEAL][1][1]: (
+        "UUUUUUUUUUUUUVUU",
+        "UUUUUVVVVVVUUUUU",
+        "UUUUVVUUUUVVUUUU",
+        "UUUVUVUUUUVUVUUU",
+        "UVVUVUUUUVUVUVUU",
+        "UVVVVVVUVVUUVVVU",
+        "UVUUUVVVVVUUUUVU",
+        "UVUUUVVUQVVVUUVU",
+        "UVUUUVVQUVVVVUVU",
+        "VVUUVVVVVVUUUUVU",
+        "UVVVVVUVVVUUVVVU",
+        "UUVUVUUUVVUVUVUU",
+        "UUUVUVUUUUVUVUUU",
+        "UUUUVVUUUUVVUUUU",
+        "UUUUUVVVVVVUUUUU",
+        "UUVUUUUUUUUUUUUU"),
+    SPRITES8[T_CHEST][0]: (
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "ccEEEEEEEEEEEEcc",
+        "cEDDWDDDDDDWDDEc",
+        "EDWDDDDDDDDDDDDE",
+        "EDDDDDDDDDDDDDDE",
+        "EYYYYYYYYYYYYYYE",
+        "E2yyyyyyyyyyyy2E",
+        "EDDDEDKKKKDEDDDE",
+        "EDDDEDK77KDEDDDE",
+        "EDDDEDKK7KDEDDDE",
+        "EDDDEDDDDDDEDDDE",
+        "EyDDEDDDDDDEDDyE",
+        "EEEEEEEEEEEEEEEE",
+        "cccccccccccccccc",
+        "cccccccccccccccc"),
+    SPRITES8[T_OCHEST][0]: (
+        "cEEEEEEEEEEEEEEc",
+        "EDDDDDDDDDDDDDDE",
+        "EDWDDDDDDDDDDWDE",
+        "EEEEEEEEEEEEEEEE",
+        "E77777777777777E",
+        "E777YY7777Y7777E",
+        "EyYYyyYYyyYyYYyE",
+        "EyyYyy2yYyy2yyyE",
+        "EDDDEDDDDDDEDDDE",
+        "EDDDEDDDDDDEDDDE",
+        "EDDDEDDDDDDEDDDE",
+        "EDDDEDDDDDDEDDDE",
+        "EyDDEDDDDDDEDDyE",
+        "EEEEEEEEEEEEEEEE",
+        "cccccccccccccccc",
+        "cccccccccccccccc"),
+    SPRITES8[T_TENT][0]: (
+        "gggggggTtggggggg",
+        "gggggggRRggggggg",
+        "ggggggRpRRgggggg",
+        "gggggRprrRRggggg",
+        "ggggRprrrrRRgggg",
+        "gggRprrrrrrRRggg",
+        "ggRprrr88rrrRRgg",
+        "gRprrrr88rrrrRRg",
+        "Rprrrr8778rrrrRR",
+        "RprrRr8778rRrrRR",
+        "RprrR877778RrrRR",
+        "RprrR877778RrrRR",
+        "RprrR877778RrrRR",
+        "RTrrR877778RrrTR",
+        "TggggggggggggggT",
+        "gggggggggggggggg"),
+    SPRITES8[T_CAGE][0]: (
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "n9cccc09cccc09cc",
+        "09cccc09cccc0ncc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc0ncccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "0000400000040000",
+        "9999999999999999"),
+    SPRITES8[T_CAGEDOOR][0]: (
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cKKKK9cc",
+        "09cccc09cKyyK9cc",
+        "09cccc09KKKKKKcc",
+        "09cccc09KK7KKKcc",
+        "09cccc09KyyyyKcc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "09cccc09cccc09cc",
+        "0000400000040000",
+        "9999999999999999"),
+    SPRITES8[T_BONES][0]: (
+        "cccccccccccccccc",
+        "cccOOOOccccccccc",
+        "ccOOOOOOcccccccc",
+        "ccO77O77ccccccOc",
+        "ccOOO0OOcccccOOO",
+        "cccOOOO0cccccc0c",
+        "cccO0O0ccccccccc",
+        "cccccccccccccccc",
+        "cOOcccccccOcOccc",
+        "cO0OcccccccOcccc",
+        "ccc0OccccccOcccc",
+        "cccc0Occccc0cccc",
+        "ccccc0Occccccccc",
+        "cccccc0OOccccOcc",
+        "ccccccc000ccOOOc",
+        "cccccccc0cccc0cc"),
+    SPRITES8[T_WEB][0]: (
+        "4cccccccccccccc4",
+        "c4cccccccccccc4c",
+        "cc4cccc44cccc4cc",
+        "ccc4cc4cc4cc4ccc",
+        "cccc44cccc44cccc",
+        "cccc44c44c44cccc",
+        "ccc4cc4cc4cc4ccc",
+        "cc4cc4c44c4cc4cc",
+        "cc4cc4c44c4cc4cc",
+        "ccc4cc4cc4cc4ccc",
+        "cccc44c44c44cccc",
+        "cccc44cccc44cccc",
+        "ccc4cc4cc4cc4ccc",
+        "cc4cccc44cccc4cc",
+        "c4cccccccccccc4c",
+        "4cccccccccccccc4"),
+    SPRITES8[T_ANVIL][0]: (
+        "wwwwwwwwwwwwwwww",
+        "wwwwwwwwwwwwwwww",
+        "wwww444444444444",
+        "w444000000000009",
+        "ww99990000000099",
+        "wwwwww999000099w",
+        "wwwwwww000009www",
+        "wwwwwww000009www",
+        "wwwwwww000009www",
+        "wwwwww40000009ww",
+        "wwww400000000009",
+        "ww44000000000009",
+        "w400000000000009",
+        "w999999999999999",
+        "vvvvvvvvvvvvvvvv",
+        "vvvvvvvvvvvvvvvv"),
+    SPRITES8[T_RAIL][0]: (
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "0000000000000000",
+        "9999999999999999",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "0000000000000000",
+        "9999999999999999",
+        "ccvEcccccvEccccc",
+        "ccvEcccccvEccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc"),
+    SPRITES8[T_CARPET][0]: (
+        "yNyNyNyNyNyNyNyN",
+        "NZZZZZZZZZZZZZZN",
+        "NZNNNNNNNNNNNNZN",
+        "NZNZNZNZZZNZNNZN",
+        "NZNNNNZNNZNNZNZN",
+        "NZNZNZNNNNZNNNZN",
+        "NZNNZNNZZNNZZNZN",
+        "NZNZNNZyyZNNZNZN",
+        "NZNZNNZyyZNNZNZN",
+        "NZNZZNNZZNNZNNZN",
+        "NZNNNZNNNNZNZNZN",
+        "NZNZNNZNNZNNNNZN",
+        "NZNNZNZZZNZNZNZN",
+        "NZNNNNNNNNNNNNZN",
+        "NZZZZZZZZZZZZZZN",
+        "yNyNyNyNyNyNyNyN"),
+    SPRITES8[T_SHELF][0]: (
+        "EEEEEEEEEEEEEEEE",
+        "%%%55%%%%%II%%%5",
+        "33%yyi%%5533%225",
+        "III55i%366IIi225",
+        "33I55i%355IIi225",
+        "IIIyyi%36633i225",
+        "33I55i%355IIi225",
+        "EEEEEEEEEEEEEEEE",
+        "%55%%%%%2%%%33%%",
+        "iII%II%%2%%5II%Z",
+        "i55333%%2ii533IZ",
+        "i553II%%266533IZ",
+        "iII333%%2665IIIZ",
+        "i553II%%2ii533IZ",
+        "EEEEEEEEEEEEEEEE",
+        "vvvvvvvvvvvvvvvv"),
+    SPR8_WALL_FACE[0]: (
+        "AAAAAAAqAAAAAAAq",
+        "Aaaaaaaqaaaaaaaq",
+        "aaaaanaqaaaaaanq",
+        "qqqqqqqqqqqqqqqq",
+        "AAAqAAAAAAAqAAAA",
+        "aaaqAaaaaaaqAaaa",
+        "aanqaaaaanaqaaaa",
+        "qqqqqqqqqqqqqqqq",
+        "AAAAAAAqAAAAAAAq",
+        "Aaaaaaaqaaaaaaaq",
+        "aaanaaaqaaaaaaaq",
+        "qqqqqqqqqqqqqqqq",
+        "AAAqAAAAAAAqAAAA",
+        "aaaqAaaaaaaqAaaa",
+        "aaaqaaanaaaqaana",
+        "qqqqqqqqqqqqqqqq"),
+    SPR8_WALL_TOP[0]: (
+        "xxxxxxxXxxxxxxxx",
+        "xCxxxxxXxxxxxCxx",
+        "xxxxxxxXxxxxxxxx",
+        "xxxxxxxXxxxxxxxx",
+        "XXXXXXXXXXXXXXXX",
+        "xxxxxxxxxxxXxxxx",
+        "xxxCxxxxxxxXxxxx",
+        "xxxxxxxxxxxXxxCx",
+        "xxxxxxxxxxxXxxxx",
+        "xxxxxxxxxxxXxxxx",
+        "xxxxxxCxxxxXxxxx",
+        "xxxxxxxxxxxXxxxx",
+        "XXXXXXXXXXXXXXXX",
+        "xxxXxxxxxxxxxxxx",
+        "xCxXxxxxxxxCxxxx",
+        "xxxXxxxxxxxxxxxx"),
+    SPR8_CWALL_FACE[0]: (
+        "MMMMm@MMMMMMm@Mm",
+        "Mmmmmn@Mmmmmmn@M",
+        "mmmmmn@mmmmmmmn@",
+        "mmmmnn@mmmmmmmn@",
+        "nmmnn@@nmmmmmnn@",
+        "@nn@@MMMnnnnn@@M",
+        "@@@MMMmmmm@@@MMm",
+        "MM@Mmmmmmmmn@Mmm",
+        "Mmm@mmmmmmmn@mmm",
+        "mmmn@nmmmmnn@nmm",
+        "mmnn@@nnnn@@@@nn",
+        "nn@@MMM@@@MMMM@@",
+        "@@MMmmmmn@Mmmmmn",
+        "MMmmmmmmn@mmmmmn",
+        "mmmmmmnn@@nmmnn@",
+        "@@n@@@@n@@@n@@n@"),
+    SPR8_CWALL_TOP[0]: (
+        "@@@n@@@@@@@@n@@@",
+        "@n@@@@@n@@@@@@@@",
+        "@@@@@@nn@@@n@@@@",
+        "@@@@@@@@@@@@@@@n",
+        "n@@@@@@@@n@@@@@@",
+        "@@@nn@@@@@@@@@n@",
+        "@@@@@@@@n@@@@@@@",
+        "@@n@@@@@@@@@@@@@",
+        "@@@@@@@@@@@nn@@@",
+        "@n@@@@@@@@@@@@@@",
+        "@@@@@n@@@@@@@n@@",
+        "@@@@@@@@@@@@@@@@",
+        "@@@n@@@@@n@@@@@@",
+        "@@@@@@@@@@@@@@n@",
+        "n@@@@@nn@@@@@@@@",
+        "@@@@@@@@@@@@n@@@"),
+    SPR8_ORE[0]: (
+        "MMMMm@MMMMMMm@Mm",
+        "Mmmmmn@MmmoYmn@M",
+        "mmmmon@mmmoommn@",
+        "mmmYno@mmmmommn@",
+        "nmmnn@@nmmmmonn@",
+        "@nn@@MMMnnnnY@@M",
+        "@@@MMMmmmm@o@MMm",
+        "MM@Mmmmmmmmo@Mmm",
+        "Mmm@mmmmmoon@mmm",
+        "mmmn@nmmmmnn@nmm",
+        "mmnn@@nnnn@@@@nn",
+        "nn@@MMM@@@MMMM@@",
+        "@@MMoYmmn@Mmmomn",
+        "MMmmmmomn@mmoYmn",
+        "mmmmmmnn@@nmmnn@",
+        "@@n@@@@n@@@n@@n@"),
+}
+
+
+def _hi16_ground(rows8):
+    """16x16 version of an 8x8 tile that is all ground (grass, road, planks, flagstones, cave floor, water,
+    lava): fine_tile paints those with textures, so this only keeps the layout (lines 2 px, specks 1 px)."""
+    cnt = {}
+    for r in rows8:
+        for ch in r:
+            cnt[ch] = cnt.get(ch, 0) + 1
+    base = max(cnt, key=cnt.get)
+    return tuple("".join(ch if ch == base or ch in "vxX" or not (y % 2 or x % 2) else base
+                         for x, ch in ((x, rows8[y // 2][x // 2]) for x in range(16))) for y in range(16))
+
+
+for _t in (T_GRASS, T_ROAD, T_FLOOR, T_STONEFL, T_CFLOOR, T_WATER, T_LAVA):
+    for _r in (SPRITES8[_t][1] if SPRITES8[_t][0] == "anim" else SPRITES8[_t]):
+        HI16[_r] = _hi16_ground(_r)
+
+
 _SPR_CACHE = {}
 
 
@@ -6741,11 +7637,16 @@ def fine_texture(mat, n, tv, fr=0):
 
 
 def fine_chars(rows, n):
-    """A sprite's character rows smoothed (Scale2x/EPX) and resampled to n x n, cached."""
+    """A sprite's character rows smoothed (Scale2x/EPX) and resampled to n x n, cached. From 12 px up,
+    art that has a 16x16 version in HI16 starts from that one (finer detail instead of a blown-up 8x8)."""
     cache = _fine_cache(n)["chars"]
     c = cache.get(rows)
     if c is None:
-        c = cache[rows] = tuple("".join(r) for r in scale_art(rows, n, n))
+        src = HI16.get(rows) if n >= 12 else None
+        if src is not None and src in FIG16_KEYS:      # figures: shrunk keeping one-pixel eyes and blades
+            c = cache[rows] = fig16_chars(src, n)
+        else:
+            c = cache[rows] = tuple("".join(r) for r in scale_art(src or rows, n, n))
     return c
 
 
@@ -7086,6 +7987,835 @@ def figure_tint(a):
     return FIG_TINT.get(a.portrait or "") or FIG_TINT.get(a.tmpl or "") or FIG_TINT.get(a.npc or "")
 
 
+# --- 16x16 figures for big pixel tiles (HI16, used from 12 px on; see fine_chars) ---
+FIG16_CLASS = {
+    "fighter": (
+        "......0000...e..",
+        ".....000000..e0.",
+        ".....099990..e0.",
+        ".....07ss70..e0.",
+        ".....0ssss0..e0.",
+        "......9ss9...e0.",
+        "...99######99e0.",
+        "..990######099e0",
+        "..90-+####+-09e.",
+        "..90-######-9yy9",
+        "..ss-wwyyww-ssw.",
+        "..ss-######-.yy.",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....99..99.....",
+        "....999..999....",
+    ),
+    "wizard": (
+        ".......+#....ep.",
+        "......+##....pp.",
+        "......+###....w.",
+        ".....+####y...w.",
+        ".....+#####...w.",
+        "..-##########-w.",
+        "....hssssssh..w.",
+        "....hs7ss7sh..w.",
+        "....hssssssh..w.",
+        "....+######+..w.",
+        "...+##-##-##+ssw",
+        "..ss#-#yy#-#.ssw",
+        "..ss#-####-#..w.",
+        "...##-####-##.w.",
+        "..###-####-###w.",
+        "..##-######-##..",
+    ),
+    "rogue": (
+        "....--------....",
+        "...----------...",
+        "..---hhhhhh---..",
+        "..--hs7ss7sh--..",
+        "...--ssssss--...",
+        "....--ssss--....",
+        "...++######++...",
+        "..+##-#ww#-##+..",
+        "..##-+#ww#+-##..",
+        "..##-######-##.e",
+        "..ss-wwyyww-ss0.",
+        "..ss-######-ss..",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "cleric": (
+        "......hhhh......",
+        ".....hhhhhh.....",
+        ".....hssssh.....",
+        ".....s7ss7s.....",
+        ".....ssssss.....",
+        "......ssss....9.",
+        "...++######++999",
+        "..+##+#yy#+##+9.",
+        "..##-#yyyy#-##w.",
+        "..##-##yy##-##w.",
+        "..ss-wwyyww-ssw.",
+        "..ss-######-ssw.",
+        "....-######-..w.",
+        ".....--..--...w.",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+}
+
+FIG16_NPC = {
+    "person": (
+        "......hhhh......",
+        ".....hhhhhh.....",
+        ".....hssssh.....",
+        ".....s7ss7s.....",
+        ".....ssssss.....",
+        "......ssss......",
+        "....++####++....",
+        "...+##-##-##+...",
+        "...#-######-#...",
+        "...#-######-#...",
+        "...s-wwyyww-s...",
+        "...s-######-s...",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "villager": (
+        ".....hhhhhh.....",
+        "....hhhhhhhh....",
+        "....hhssssh.....",
+        ".....s7ss7s.....",
+        ".....ssssss.....",
+        "....--ssss--....",
+        "....++----++....",
+        "...+##WWWW##+...",
+        "...#-#WWWW#-#...",
+        "...#-#WWWW#-#...",
+        "...s-wWWWWw-s...",
+        "...s-#WWWW#-s...",
+        ".....-WWWW-.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "hobb": (
+        "................",
+        "................",
+        ".....ssssss.....",
+        "....sssssssss...",
+        "....s77ss77s....",
+        "....ssshhsss....",
+        "....+sssssss+...",
+        "...+##wwww##+...",
+        "...#-#wwww#-#...",
+        "...s-#wwww#-sye.",
+        "...s-#wwww#-syy.",
+        "....-#wwww#-.yy.",
+        ".....-wwww-.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "greta": (
+        ".....hhhhhh.....",
+        "....hhhhhhhh....",
+        "...hhhssssh9999.",
+        "...hh7ss7shh99..",
+        "...hhssssshhw...",
+        "...hh.ssss.hw...",
+        "...h++####+hw...",
+        "...+##wwww##w...",
+        "...#-#wwww#sw...",
+        "...s-#wwww#-....",
+        "...s-#wwww#-....",
+        "....-#wwww#-....",
+        ".....-wwww-.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "captain": (
+        "......0000....e.",
+        ".....000000..e0.",
+        ".....9y99y9..00.",
+        ".....07ss70...w.",
+        ".....0ssss0...w.",
+        "......9ss9....w.",
+        "...99######99.w.",
+        "..990##yy##09sw.",
+        "..90-######-0sw.",
+        "..90-######-9.w.",
+        "..ss-wwyyww-..w.",
+        "....-######-..w.",
+        ".....--..--...w.",
+        ".....--..--...w.",
+        ".....99..99...w.",
+        "....999..999....",
+    ),
+    "aldous": (
+        "......ssss......",
+        ".....ssssss.....",
+        ".....WssssW.....",
+        ".....s7ss7s.....",
+        ".....WssssW.....",
+        ".....WWWWWW.....",
+        "...+#WWWWWW#+...",
+        "..+##WWWWWW##+..",
+        "..##-#WWWW#-##..",
+        "..ss-#yWWy#-ss..",
+        "..ss-##yy##-ss..",
+        "...#-######-#...",
+        "...#-######-#...",
+        "..##-######-##..",
+        "..#-########-#..",
+        "..############..",
+    ),
+    "pell": (
+        "......hhhh..y...",
+        ".....hhhhhh.....",
+        ".....hssssh.....",
+        ".....s7ss7s.....",
+        ".....ssssss.....",
+        "......ssss......",
+        "....++####+h....",
+        "...+##-##-hwwww.",
+        "...#-####hwwwwww",
+        "...#-###h#wwhhww",
+        "...s-wwyywwwwwww",
+        "...s-###.wwwwww.",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "oswin": (
+        "......hhhh......",
+        ".....hhhhhh.....",
+        ".....hssssh.....",
+        ".....s7ss7s.....",
+        ".....hshhsh.....",
+        ".....hhhhhh.....",
+        "....++hhhh++....",
+        "...+##yhhy##+...",
+        "...#-#yyyy#-#...",
+        "...#-##yy##-#...",
+        "...s-wwyyww-s...",
+        "...s-######-s...",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "brannoc": (
+        "................",
+        "................",
+        "................",
+        ".O............O.",
+        ".OO...0000...OO.",
+        "..OO.000000.OO..",
+        "...OO099990OO...",
+        "....hs7ss7sh....",
+        "...WWWWWWWWWW.w.",
+        "..99WWWWWWWW99w.",
+        "..990WWWWWW099w.",
+        "..ss-#WWWW#-ss00",
+        "..ss-wwyyww-s000",
+        ".....#####..ss00",
+        ".....99..99...w.",
+        "....999..999....",
+    ),
+    "tamsin": (
+        "s....hhhhhh....s",
+        "ss..hhhhhhhh..ss",
+        ".s.hhhssssh.h.s.",
+        ".s.hh7ss7shh..s.",
+        ".s.hhssssshh..s.",
+        "..shh.ssss.hhs..",
+        "...shh####hhs...",
+        "....h+####+h....",
+        "....##-##-##....",
+        "....#-#yy#-#....",
+        "...##-####-##...",
+        "...##-####-##...",
+        "..##-######-##..",
+        "..##-######-##..",
+        "..#-########-#..",
+        "..############..",
+    ),
+    "maren": (
+        ".....hhhhhh.....",
+        "....hhhhhhhh....",
+        "...hhhssssh.h...",
+        "...hh7ss7shh....",
+        "...hhssssshh....",
+        "...hh.ssss.hh...",
+        "...hh+####+hh...",
+        "...h+##yy##+h...",
+        "...##-#yy#-##...",
+        "...ss-yeey-ss...",
+        "...ss-#yy#-ss...",
+        "...##-####-##...",
+        "..##-######-##..",
+        "..##-######-##..",
+        "..#-########-#..",
+        "..############..",
+    ),
+    "lysa": (
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....hhhhhh.....",
+        "....hhhhhhhh....",
+        "...hhhssssh.h...",
+        "...hh7ss7shh....",
+        "...hhssssshh....",
+        "...hh+####+hh...",
+        "...h+######+h...",
+        "...s-##yy##-s...",
+        "....-######-....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+}
+
+FIG16_MON = {
+    "goblin": (
+        "................",
+        "................",
+        "g..............g",
+        "gg...gggggg...gg",
+        ".gggggggggggggg.",
+        "..gg+gggggg+gg..",
+        "....grrggrrg....",
+        "....grgggrgg....",
+        "....ggeOOegg..e.",
+        ".....gggggg..e0.",
+        "...--+####+-.e0.",
+        "..gg-######-gw..",
+        "..g..-wwww-..g..",
+        ".....--..--.....",
+        "....--...--.....",
+        "...---...---....",
+    ),
+    "goblin_archer": (
+        "................",
+        "................",
+        "w..............g",
+        "ww...gggggg...gg",
+        ".wWggggggggggggg",
+        ".w.W+gggggg+gg..",
+        "w..Wgrrggrrg....",
+        "w...WrgggrWg....",
+        "w..WggeOOegg....",
+        "w...Wgggggg.....",
+        "w..W-+####+-....",
+        "w.W.-######-g...",
+        "wWg..-wwww-.gg..",
+        "w....--..--.....",
+        ".w..--...--.....",
+        "..w---...---....",
+    ),
+    "snagtooth": (
+        "....y..y..y.....",
+        "....y..y..y.....",
+        "g...yyyyyyy....g",
+        "gg..yryyyry...gg",
+        ".gggyyyyyyyyggg.",
+        "..gggggggggggg..",
+        "...ggrrggrrgg...",
+        "...ggrgggrggg...",
+        "...ggeggggegg.e.",
+        "....gegggegg.e0.",
+        "...-+######+-e0.",
+        "..gg########gw..",
+        "..g#-##ww##-gw..",
+        ".....--..--.....",
+        "....--...--.....",
+        "...---...---....",
+    ),
+    "kobold": (
+        "...............0",
+        "....kk........0e",
+        "...kkkkk......w.",
+        "..kkkkkkk.....w.",
+        "..kkkrekkk....w.",
+        "..kkkrrkkkkk..w.",
+        "...kkkkkkkOk..w.",
+        "....kkkkkkkk.kw.",
+        "...-+######+-kw.",
+        "..k-##+##+##-.w.",
+        "....-######-..w.",
+        "....-######-..w.",
+        ".....kk..kk...w.",
+        ".....kk..kk..kk.",
+        "....kk..kk..kk..",
+        "...kkk.kkk.kkk..",
+    ),
+    "kobold_slinger": (
+        "................",
+        "....kk..........",
+        "...kkkkk........",
+        "..kkkkkkk.......",
+        "..kkkrekkk......",
+        "..kkkrrkkkkk....",
+        "...kkkkkkkOk.w..",
+        "....kkkkkkkk.w..",
+        "...-+######+-ww.",
+        "..k-##+##+##kkw.",
+        "....-######-.ww.",
+        "....-######-.ww.",
+        ".....kk..kk.....",
+        ".....kk..kk..kk.",
+        "....kk..kk..kk..",
+        "...kkk.kkk.kkk..",
+    ),
+    "bandit": (
+        "....--------....",
+        "...----------...",
+        "..---hhhhhh---..",
+        "..--hs7ss7sh--..",
+        "...-77777777-...",
+        "....-777777-....",
+        "...++######++...",
+        "..+##-#ww#-##+..",
+        "..##-+#ww#+-##..",
+        "..##-######-##.e",
+        "..ss-wwyyww-ss0.",
+        "..ss-######-ss0.",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        "....www..www....",
+    ),
+    "cultist": (
+        ".....WWWWWW.....",
+        "....WWWWWWWW....",
+        "...WWW7777WWW...",
+        "...WW777777WW...",
+        "...WW7r77r7WW...",
+        "....WW7777WW....",
+        "...WWWW77WWWW...",
+        "..WWWWWWWWWWWW..",
+        ".pWW-WWWWWW-WW..",
+        "pepW-WWWWWW-WW..",
+        ".p.W-WWyyWW-W...",
+        "....-WWWWWW-....",
+        "...WW-WWWW-WW...",
+        "...WW-WWWW-WW...",
+        "..WW-WWWWWW-WW..",
+        "..WWWWWWWWWWWW..",
+    ),
+    "fanatic": (
+        "pp...WWWWWW...pp",
+        "pe..WW7777WW..ep",
+        "ss..WW7r7rWW..ss",
+        ".ss.WW7777WW.ss.",
+        "..ss.WW77WW.ss..",
+        "...ssWW##WWss...",
+        "....WW-##-WW....",
+        "...WWW-##-WWW...",
+        "...WWWW##WWWW...",
+        "...WWWWyyWWWW...",
+        "...WW-WWWW-WW...",
+        "...WW-WWWW-WW...",
+        "...WW-WWWW-WW...",
+        "..WW-WW..WW-WW..",
+        "..WWWWW..WWWWW..",
+        "..WWWW....WWWW..",
+    ),
+    "skeleton": (
+        ".....OOOOOO.....",
+        "....OOOOOOOO....",
+        "....O77OO77O....",
+        "....O7rOO7rO.999",
+        ".....OO77OO.9999",
+        ".....OeOeOe..99.",
+        "......OOOO....w.",
+        "...OOOOOOOOOO.w.",
+        "..O..O7OO7O..Ow.",
+        "..O.O7OOOO7O.Ow.",
+        "..O..O7OO7O..Ow.",
+        "..O...OOOO....w.",
+        ".....OO77OO.....",
+        ".....O7..7O.....",
+        ".....O....O.....",
+        "....OO....OO....",
+    ),
+    "skeleton_archer": (
+        ".w...OOOOOO.....",
+        "w.W.OOOOOOOO....",
+        "w..WO77OO77O....",
+        "w..WO7rOO7rO....",
+        "w...WOO77OO.....",
+        "w...WOeOeOe.....",
+        "w....WOOOO......",
+        "wOOOOOOOOOOOO...",
+        "w.W..O7OO7O..O..",
+        "w..WO7OOOO7O.O..",
+        "w...WO7OO7O..O..",
+        "w...W.OOOO...O..",
+        "w...WOO77OO.....",
+        ".w.W.O7..7O.....",
+        "..W..O....O.....",
+        "....OO....OO....",
+    ),
+    "zombie": (
+        "......zzzz......",
+        ".....zhzzhz.....",
+        ".....z7zz7z.....",
+        ".....zzzzzzz....",
+        ".....zzzzzzz....",
+        "......z7O7z.....",
+        "zz.zz######.....",
+        "zzzz#-####-#....",
+        "....#-#7##-#....",
+        "....#-####-##zzz",
+        "....--#7###zzzzz",
+        ".....######.....",
+        ".....-#-.#-.....",
+        ".....--...--....",
+        ".....--....--...",
+        "....---....---..",
+    ),
+    "ghoul": (
+        "....zzzzzzzz....",
+        "...zzzzzzzzzz...",
+        "...zyezzzzyez...",
+        "...zyyzzzzyyz...",
+        "....zz7777zz....",
+        "....zO7OO7Oz....",
+        "..zz-######-zz..",
+        ".zz.-######-.zz.",
+        "zz..-#-##-#-..zz",
+        "z...-######-...z",
+        "7O..-######-..O7",
+        "7.7..######..7.7",
+        ".....zz..zz.....",
+        ".....zz..zz.....",
+        "....zz....zz....",
+        "...zzz....zzz...",
+    ),
+    "spider": (
+        "................",
+        "#.....+##+.....#",
+        ".#..+######+..#.",
+        "..#+##-##-##+#..",
+        "...##-####-##...",
+        "##.###-##-###.##",
+        "..#-########-#..",
+        "...-########-...",
+        "##..-#rerr#-..##",
+        "..#.-#rrrr#-.#..",
+        "...#.-####-.#...",
+        "...#..O..O..#...",
+        "..#..........#..",
+        ".#............#.",
+        "#..............#",
+        "................",
+    ),
+    "rat": (
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...........++...",
+        "...........#+#..",
+        "..........+###e.",
+        "......-####r###.",
+        "....-#######++#7",
+        "...-#########...",
+        "..-#+########...",
+        ".-..#-.#-..#-...",
+        "-...ss.ss..ss...",
+        "-...............",
+        ".-..............",
+    ),
+    "wolf": (
+        "................",
+        "............+...",
+        "...........+##..",
+        "..........+###+.",
+        ".#........+#y###",
+        "##.......+######",
+        "##.......####eOe",
+        ".##......####...",
+        "..-#+++++####...",
+        "...-##########..",
+        "....##########..",
+        "....##-####-##..",
+        "....#-....#-#...",
+        "....#.....#..#..",
+        "...--....--..--.",
+        "................",
+    ),
+    "ogre": (
+        "....ssssssss....",
+        "...ssssssssss.w.",
+        "...s--ssss--sww.",
+        "...sr7ssss7rsww.",
+        "...ssssssssss9w9",
+        "...ssessssessww.",
+        "...s7e7777e7sww.",
+        ".sss########sww.",
+        "sss##########sw.",
+        "ss##-######-##w.",
+        "ss.#-######-#...",
+        "ss.#-#wwww#-#...",
+        "s..#-wwyyww-#...",
+        "...###....###...",
+        "...##......##...",
+        "..---......---..",
+    ),
+    "corvane": (
+        "....p..p..p.....",
+        "....pe.pe.p.....",
+        "....WWWWWWWW....",
+        "...WW000000WW...",
+        "...W00e00e00W...",
+        "...W07700770W...",
+        "...W00999900W...",
+        "...WW000000WW...",
+        "...WWWWWWWWWW...",
+        ".pWWW-WWWW-WWWp.",
+        "pepWW-yyyy-WWpep",
+        ".p.WW-WyyW-WW.p.",
+        "...WW-WWWW-WW...",
+        "..WW-WWWWWW-WW..",
+        "..WW-WWWWWW-WW..",
+        "..WWWWWWWWWWWW..",
+    ),
+    "ashmaw": (
+        "+..............+",
+        "#+...O....O...+#",
+        "#-+..##++##..+-#",
+        "##-+.######.+-##",
+        "#-#-+#ye##ye+-#-",
+        "###-###yy###-###",
+        "#-##-#eOOe#-##-#",
+        "-####-####-####-",
+        ".-##-######-##-.",
+        "..-.-#++++#-.-..",
+        ".....#++++#.....",
+        ".....-####-.....",
+        "....##-..-##....",
+        "....##....##....",
+        "...O-O....O-O...",
+        "................",
+    ),
+}
+
+# generic families (ACTOR8): derived where an equivalent drawing exists, eyes in 'e' like the 8x8 ones
+def _swap(rows, table):
+    return tuple(r.translate(str.maketrans(table)) for r in rows)
+
+
+FIG16_ACTOR = {
+    "person": (
+        "....--------....",
+        "...----------...",
+        "...---ssss---...",
+        "...--s7ss7s--...",
+        "....-ssssss-....",
+        ".....-ssss-.....",
+        "....++####++....",
+        "...+##-##-##+...",
+        "...#-######-#...",
+        "...#-######-#...",
+        "...s-######-s...",
+        "...s-######-s...",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+        ".....--..--.....",
+    ),
+    "humanoid": (
+        "................",
+        "....+.....+.....",
+        "....+#####+.....",
+        "....#######.....",
+        "....#e7##e7.....",
+        ".....#####......",
+        "......###.......",
+        "..---######---..",
+        ".--..######..--.",
+        "-....######....-",
+        "-....-####-....-",
+        ".....######.....",
+        ".....##..##.....",
+        ".....##..##.....",
+        "....--....--....",
+        "...---....---...",
+    ),
+    "beast": _swap(FIG16_MON["wolf"], {"y": "e", "O": "e"}),
+    "rat": _swap(FIG16_MON["rat"], {"r": "e", "s": "-"}),
+    "spider": _swap(FIG16_MON["spider"], {"r": "e", "e": "7", "O": "#"}),
+    "big": (
+        "....+######+....",
+        "...##########...",
+        "...#--####--#...",
+        "...#e7####7e#...",
+        "...##########...",
+        "...##e####e##...",
+        "...##########...",
+        ".+############+.",
+        "+##############+",
+        "###-########-###",
+        "##.-########-.##",
+        "-#.-########-.#-",
+        "-..-########-..-",
+        "...###....###...",
+        "...##......##...",
+        "..---......---..",
+    ),
+    "dragon": _swap(FIG16_MON["ashmaw"], {"y": "e", "O": "-"}),
+    "downed": (
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "ssss--+#######--",
+        "s77s-##########-",
+        "ssss-#####wyw##-",
+        "ssss-##########-",
+        ".ss-.---....---.",
+        "................",
+        "................",
+        "................",
+    ),
+}
+
+# --- heroes: race variants of the class figures --------------------------------------------------------
+# rows of the class figure kept for the short peoples (head + chest, belt, shortened legs), 4 rows dropped
+_SHORT_DROP = {"fighter": (11, 12, 13, 14), "wizard": (8, 12, 13, 14), "rogue": (11, 12, 13, 14),
+               "cleric": (11, 12, 13, 14)}
+
+
+def _face_rows16(rows):
+    """(eye row, first face column, last face column) of a 16x16 hero figure."""
+    for j, r in enumerate(rows):
+        if "7" in r and "s" in r:
+            cols = [i for i, c in enumerate(r) if c in "s7"]
+            return j, min(cols), max(cols)
+    return 3, 5, 10
+
+
+def hero_figure16(race, cls):
+    """16x16 class figure adjusted for the people: pointed elf ears, short bearded dwarves, short
+    barefoot halflings (the counterpart of emberfall.hero_figure)."""
+    base = FIG16_CLASS.get(cls, FIG16_NPC["person"])
+    rows = [list(r) for r in base]
+    if race in ("dwarf", "halfling"):
+        drop = _SHORT_DROP.get(cls, (11, 12, 13, 14))
+        rows = [["."] * 16 for _ in range(4)] + [r for j, r in enumerate(rows) if j not in drop]
+    ej, lo, hi = _face_rows16(rows)
+    if race == "elf":
+        for i, d in ((lo - 1, -1), (hi + 1, 1)):           # ears: one pixel out at the eyes, tips up and out
+            if 0 <= i < 16 and rows[ej][i] in ".h-0":
+                rows[ej][i] = "s"
+            if 0 <= i + d < 16 and ej and rows[ej - 1][i + d] == ".":
+                rows[ej - 1][i + d] = "s"
+    if race == "dwarf":                                      # moustache + a forked beard down the chest
+        beard = {1: "..hh..", 2: ".hhhh.", 3: "hhhhhh", 4: "hhhhhh", 5: ".hhhh.", 6: ".h..h."}
+        cx = (lo + hi + 1) // 2
+        for dj, pat in beard.items():
+            j = ej + dj
+            if j >= 16:
+                continue
+            for k, c in enumerate(pat):
+                i = cx - 3 + k
+                if c == "h" and 0 <= i < 16 and rows[j][i] not in ".7":
+                    rows[j][i] = "h"
+        for i in range(lo, hi + 1):                          # moustache under the nose
+            if rows[ej + 1][i] == "s" and lo < i < hi:
+                rows[ej + 1][i] = "h"
+    if race == "halfling":                                   # bare (hairy) feet
+        for i in range(16):
+            if rows[15][i] in "w9":
+                rows[15][i] = "s"
+            if rows[14][i] in "9":
+                rows[14][i] = "-"
+    return tuple("".join(r) for r in rows)
+
+
+def _hero_figure8(race, cls, FIG_CLASS, FIG_NPC):
+    """emberfall.hero_figure's algorithm (so FIG16 keys can be built without importing the game)."""
+    rows = [list(r) for r in FIG_CLASS.get(cls, FIG_NPC["person"])]
+    face = next((j for j, r in enumerate(rows) if "s" in r), 1)
+    if race == "elf":
+        r = rows[face]
+        lo, hi = min(i for i, c in enumerate(r) if c == "s"), max(i for i, c in enumerate(r) if c == "s")
+        for i in (lo - 1, hi + 1):
+            if 0 <= i < 8:
+                r[i] = "s"
+    if race in ("dwarf", "halfling"):
+        rows = [["."] * 8, ["."] * 8] + rows[:5] + rows[7:]
+        if race == "dwarf":
+            for j in (face + 3, face + 4):
+                if j < 8:
+                    rows[j][3] = rows[j][4] = "h"
+    return tuple("".join(r) for r in rows)
+
+
+def build_fig16(FIG_CLASS, FIG_NPC, FIG_MON, ACTOR8, hero_figure=None, races=()):
+    """{8x8 rows: 16x16 rows} for every figure the map can draw. Inside emberfall pass the live dicts and
+    hero_figure; standalone it uses the copies above."""
+    hf = hero_figure or (lambda r, c: _hero_figure8(r, c, FIG_CLASS, FIG_NPC))
+    out = {}
+    for src, art in ((ACTOR8, FIG16_ACTOR), (FIG_MON, FIG16_MON), (FIG_NPC, FIG16_NPC),
+                     (FIG_CLASS, FIG16_CLASS)):
+        for k, rows8 in src.items():
+            if k in art:
+                out[rows8] = art[k]
+    for race in races:
+        for cls in FIG_CLASS:
+            out[hf(race, cls)] = hero_figure16(race, cls)
+    return out
+
+
+
+def fig16_chars(rows16, n):
+    """A 16x16 figure at n x n: n == 16 as is; larger: Scale2x + sample (like scale_art); smaller: the
+    16 pixels are split into n runs of 1 or 2 per axis and each cell takes the rarest letter (in this
+    figure) of its block, so one-pixel eyes, glints and blades survive; a 2x2 block that is mostly '.'
+    stays '.'."""
+    if n == 16:
+        return tuple(rows16)
+    if n > 16:
+        return tuple("".join(r) for r in scale_art(rows16, n, n))
+    freq = {}
+    for r in rows16:
+        for c in r:
+            freq[c] = freq.get(c, 0) + 1
+    edges = [(k * 16) // n for k in range(n + 1)]           # each source pixel lands in exactly one cell
+    out = []
+    for y in range(n):
+        row = []
+        for x in range(n):
+            cells = [rows16[j][i] for j in range(edges[y], edges[y + 1]) for i in range(edges[x], edges[x + 1])]
+            solid = [c for c in cells if c != "."]
+            if len(solid) * 2 < len(cells) and len(cells) > 2:   # mostly empty 2x2: keep the outline slim
+                row.append(".")
+                continue
+            row.append(min(solid, key=lambda c: (freq[c], c)) if solid else ".")
+        out.append("".join(row))
+    return tuple(out)
+
+
+
+_FIG16 = build_fig16(FIG_CLASS, FIG_NPC, FIG_MON, ACTOR8, hero_figure, tuple(RACES))
+HI16.update(_FIG16)
+FIG16_KEYS = frozenset(_FIG16.values())     # the 16x16 figure art (fine_chars shrinks it with fig16_chars)
+
+
 def actor_family(a):
     """Sprite family for a creature on the pixel map."""
     if a.is_pc or not a.tmpl:
@@ -7380,6 +9110,11 @@ class UI:
                     if self.g:
                         self.g.msg(SND.label() + ".", GRAY)
                     self.watch_status()
+                elif k in (ord('r'), ord('R')):        # the font: normal / fine / finer (finer pixels)
+                    note = zoom_step()
+                    if self.g:
+                        self.g.msg(note or "Font: %s." % zoom_level(), GRAY)
+                    self.watch_status()
                 elif k == ord('?'):
                     was, self.paused = self.paused, True
                     self.auto_help()
@@ -7399,6 +9134,7 @@ class UI:
     def auto_help(self):
         lines = ["AUTO MODE - the game plays itself", "", "Space            pause / continue",
                  "+ / -            faster / slower", "M                sound on / off", "v                map view",
+                 "R                font: normal / fine / finer",
                  "Esc / Q          stop (back to the title)", "?                this help", "", "Press any key."]
         H, W = self.scr.getmaxyx()
         w = max(len(l) for l in lines) + 4
@@ -8717,15 +10453,22 @@ class UI:
                     g.msg("Difficulty stays %s." % g.D["name"], GRAY)
 
     def game_menu(self, g):
-        """Esc / Q: keep playing, read the help, or leave for the title screen."""
+        """Esc / Q: keep playing, read the help, switch sound or font, or leave for the title screen."""
         save = "Save and quit" if not g.combat else "Quit (no saving during a fight)"
         sel = 0
         while True:
             v = self.menu("Game menu", [("Keep playing", False, True), ("How to play", "help", True),
                                         (SND.label(), "sound", SND.available),
+                                        ("Font: %s  (R: finer pixels)" % zoom_level(), "zoom", True),
                                         (save, "save", True), ("Quit without saving", "quit", True)], sel=sel,
-                          footer="[Enter] choose  [m] sound  [q] %s" % ("save+quit" if not g.combat else "quit"),
-                          hotkeys={ord('m'): "sound", ord('M'): "sound", ord('q'): "save", ord('Q'): "save"})
+                          footer="[Enter] choose  [m] sound  [r] font  [q] %s" % ("save+quit" if not g.combat else "quit"),
+                          hotkeys={ord('m'): "sound", ord('M'): "sound", ord('r'): "zoom", ord('R'): "zoom",
+                                   ord('q'): "save", ord('Q'): "save"})
+            if v == "zoom":
+                note = zoom_step()
+                g.msg(note or "Font: %s." % zoom_level(), GRAY)
+                sel = 3
+                continue
             if v != "sound":
                 break
             SND.toggle()
@@ -9310,7 +11053,7 @@ class UI:
             ("i inventory   c character sheet (equipment, auto, dismiss)   j journal   m message log", LIGHT),
             ("r rest (restores HP and spells; might be interrupted)   Tab select party member", LIGHT),
             ("S save   L load   v map view (narrow/square/pixel/large/huge)", LIGHT),
-            ("Esc / Q game menu: keep playing, help, sound on/off, save and quit   ? this help", LIGHT),
+            ("Esc / Q game menu: keep playing, help, sound on/off, font (R), save and quit   ? this help", LIGHT),
             ("", LIGHT),
             ("AUTO MODE (title screen)", YELLOW),
             ("Auto mode: the game plays itself (Space pause, +/- speed, Esc stop). A random hero sets out; after "
@@ -10710,6 +12453,25 @@ def selftest(verbose=True):
     save_after = os.path.getmtime(SAVE_PATH) if os.path.exists(SAVE_PATH) else None
     check(save_before == save_after, "auto mode wrote the save file")
 
+    # 16x16 art: well formed, in the palette, and there for every 8x8 terrain grid
+    for src, big in HI16.items():
+        check(len(big) == 16 and all(len(r) == 16 for r in big), "HI16 art is not 16x16: %r" % (src[:1],))
+        pal = (set(FIG_COL) | set("#+-.")) if big in FIG16_KEYS else set(SPAL) | {"."}   # figures: their own colours
+        check(all(ch in pal for r in big for ch in r), "HI16 art uses a letter outside its palette: %r" % (src[:1],))
+    grids8 = [r for sp in SPRITES8.values() for r in (sp[1] if sp[0] == "anim" else sp)]
+    grids8 += SPR8_WALL_FACE + SPR8_WALL_TOP + SPR8_CWALL_FACE + SPR8_CWALL_TOP + SPR8_ORE
+    for r in grids8:
+        check(r in HI16, "8x8 terrain art without a 16x16 version: %r" % (r[:2],))
+    check(fine_chars(SPRITES8[T_TREE][0], 16) == HI16[SPRITES8[T_TREE][0]], "16 px tiles do not use the 16x16 art")
+    figs = list(FIG_CLASS.values()) + list(FIG_NPC.values()) + list(FIG_MON.values()) + [ACTOR8["downed"]]
+    figs += [hero_figure(r, c) for r in RACES for c in FIG_CLASS]
+    for f in figs:      # a changed 8x8 figure needs its 16x16 version changed too, or it falls back to blocks
+        check(f in HI16, "8x8 figure without a 16x16 version: %r" % (f[:2],))
+    for n in (12, 13, 14, 15, 16, 20, 24):
+        check(all(len(fine_chars(f, n)) == n and all(len(r) == n for r in fine_chars(f, n)) for f in figs[:6]),
+              "figure art does not shrink/grow to %d px" % n)
+    check(fine_chars(SPRITES8[T_TREE][0], 10) == tuple("".join(r) for r in scale_art(SPRITES8[T_TREE][0], 10, 10)),
+          "10 px tiles do not use the 8x8 art")
     took = time.time() - t0
     if verbose:
         print("Auto mode: %d autopilot steps in 4s headless (%s), end screens start the next round, "

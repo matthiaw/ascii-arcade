@@ -1474,6 +1474,7 @@ HELP_LAN = [
 ]
 PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
          "V                 view: pixels / ASCII / mono",
+         "R                 font: normal / fine / finer",
          "Q                 quit to the menu"]
 
 
@@ -1817,7 +1818,7 @@ def main():
 # The LAN co-op: the host keeps the light, the one who joins steers the rescue boat (see arcadenet)
 # =============================================================================================
 LAN_PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-             "V                 view", "Q                 end the watch for both", "", "(the boat waits too)"]
+             "V                 view", "R                 font size", "Q                 end the watch for both", "", "(the boat waits too)"]
 TO_LIGHT = {"w": "up", "a": "left", "s": "down", "d": "right"}
 TO_BOAT = {"up": "w", "left": "a", "down": "s", "right": "d", "w": "w", "a": "a", "s": "s", "d": "d"}
 

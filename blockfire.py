@@ -2779,7 +2779,8 @@ HELP = [
     "Auto mode: the game plays itself (Space pause, +/- speed, Esc stop)",
 ]
 PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-         "V                 view: pixels / ASCII / mono", "Q                 quit"]
+         "V                 view: pixels / ASCII / mono", "R                 font: normal / fine / finer",
+         "Q                 quit"]
 
 
 # The ASCII ARCADE title layout (same look as arcadekit.title_screen in the collection)
@@ -3025,6 +3026,8 @@ def run(term):
                         SND.play("select")
                 elif k == "v":
                     cycle_view()
+                elif k == "r" and _KIT:   # the font: normal / fine / finer (finer pixels)
+                    _KIT.zoom_key()
                 continue
             if k in ("esc", "p", "q", "?"):
                 g.paused, r.help = True, k == "?"

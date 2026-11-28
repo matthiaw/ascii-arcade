@@ -813,6 +813,8 @@ class Game:
                     SND.play("blip", 0.8)
             elif k == "v":             # the view: pixels / ASCII / mono
                 arcadekit.cycle_view()
+            elif k == "r":             # the font: normal / fine / finer (finer pixels)
+                arcadekit.zoom_key()
             return
         if k == "?":
             self.help = not self.help
@@ -2010,6 +2012,7 @@ PAUSE = [
     "?                 help",
     "M                 sound on / off",
     "V                 view: pixels / ASCII / mono",
+    "R                 font: normal / fine / finer",
     "Q                 quit",
 ]
 

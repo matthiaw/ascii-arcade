@@ -769,7 +769,7 @@ def play(term, sel, target):
 # The LAN game: the host plays left, the one who joins plays right (see arcadenet)
 # =============================================================================================
 LAN_PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-             "V                 view", "Q                 end the game for both", "", "(the other one waits)"]
+             "V                 view", "R                 font size", "Q                 end the game for both", "", "(the other one waits)"]
 
 
 def lan_spec(demo, target):

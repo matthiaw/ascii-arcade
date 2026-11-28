@@ -1225,6 +1225,7 @@ HELP = [
 ]
 PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
          "V                 view: pixels / ASCII / mono",
+         "R                 font: normal / fine / finer",
          "Q                 quit to the menu"]
 
 
@@ -1479,7 +1480,7 @@ def main():
 # The LAN game: the host has the blue tank, the one who joins the red one (see arcadenet)
 # =============================================================================================
 LAN_PAUSE = ["P A U S E D", "", "Esc / P / Enter   continue", "?                 help", "M                 sound on / off",
-             "V                 view", "Q                 end the game for both", "", "(the other one waits)"]
+             "V                 view", "R                 font size", "Q                 end the game for both", "", "(the other one waits)"]
 
 
 def lan_spec(demo):
