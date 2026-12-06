@@ -137,7 +137,7 @@ def ascii_cell(t, b):
     if not isinstance(t, tuple):      # palette indices: no brightness to read
         r = ("#", t)
     else:
-        vt, vb = (_lum(t) / 255.0) ** 0.75, (_lum(b) / 255.0) ** 0.75
+        vt, vb = (max(0, _lum(t)) / 255.0) ** 0.75, (max(0, _lum(b)) / 255.0) ** 0.75   # (a stray negative colour must not crash)
         d = vt - vb
         if abs(d) > 0.25 and max(vt, vb) > 0.2:
             hi = max(vt, vb)
@@ -622,6 +622,35 @@ class MouseLook:
 # =============================================================================================
 # Canvas: two pixels per character cell (upper half block), text drawn on top
 # =============================================================================================
+_ESC = {}          # truecolor? -> (foreground codes, background codes): colour -> escape code, built once, reused
+
+
+def _esc_makers(true):
+    """Dicts colour -> escape code for emit() (a big frame repeats the same colours many times), plus makers
+    that fill them: fg(c) / bg(c) return the code."""
+    fc, bc = _ESC.setdefault(bool(true), ({}, {}))
+    if len(fc) + len(bc) > 300000:
+        fc.clear()
+        bc.clear()
+    if true:
+        def fg(c):
+            r = fc[c] = "\x1b[38;2;%d;%d;%dm" % c
+            return r
+
+        def bg(c):
+            r = bc[c] = "\x1b[48;2;%d;%d;%dm" % c
+            return r
+    else:
+        def fg(c):
+            r = fc[c] = "\x1b[38;5;%dm" % x256(c)
+            return r
+
+        def bg(c):
+            r = bc[c] = "\x1b[48;5;%dm" % x256(c)
+            return r
+    return fc, bc, fg, bg
+
+
 class Canvas:
     def __init__(self, cols, rows, bg=(8, 8, 14)):
         self.cols, self.rows = cols, rows
@@ -714,50 +743,55 @@ class Canvas:
         """The whole frame as one string of escape codes (synchronised update)."""
         if true is None:
             true = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
-        if true:
-            fgs, bgs = (lambda c: "\x1b[38;2;%d;%d;%dm" % c), (lambda c: "\x1b[48;2;%d;%d;%dm" % c)
-        else:
-            fgs, bgs = (lambda c: "\x1b[38;5;%dm" % x256(c)), (lambda c: "\x1b[48;5;%dm" % x256(c))
+        fc, bc, mkf, mkb = _esc_makers(true)
         if VIEW_MODE != "pixels":
-            return self.emit_ascii(fgs, bgs, VIEW_MODE == "mono")
+            return self.emit_ascii(lambda c: fc.get(c) or mkf(c), lambda c: bc.get(c) or mkb(c), VIEW_MODE == "mono")
         out = ["\x1b[?2026h\x1b[H"]
         px, text = self.px, self.text
+        trows = {}
+        for (i, j), v in text.items():
+            trows.setdefault(j, {})[i] = v
+        fget, bget = fc.get, bc.get
+        solid = SOLID_PIXELS
         for j in range(self.rows):
             top, bot = px[2 * j], px[2 * j + 1]
+            rt = trows.get(j)
             lt = lb = None
             line = []
+            add = line.append
             for i in range(self.cols):
                 t, b = top[i], bot[i]
-                tx = text.get((i, j))
-                if tx:
-                    ch, f, bg = tx
-                    if bg is None:
-                        bg = mix(t, b, 0.5)
-                    if f != lt:
-                        line.append(fgs(f))
-                        lt = f
-                    if bg != lb:
-                        line.append(bgs(bg))
-                        lb = bg
-                    line.append(ch)
-                    continue
-                if SOLID_PIXELS and t != b:
+                if rt is not None:
+                    tx = rt.get(i)
+                    if tx:
+                        ch, f, bg = tx
+                        if bg is None:
+                            bg = mix(t, b, 0.5)
+                        if f != lt:
+                            add(fget(f) or mkf(f))
+                            lt = f
+                        if bg != lb:
+                            add(bget(bg) or mkb(bg))
+                            lb = bg
+                        add(ch)
+                        continue
+                if solid and t != b:
                     c = solid_cell(t, b)
                     if c is not None:
                         t = b = c
                 if t == b:
                     if b != lb:
-                        line.append(bgs(b))
+                        add(bget(b) or mkb(b))
                         lb = b
-                    line.append(" ")
+                    add(" ")
                     continue
                 if t != lt:
-                    line.append(fgs(t))
+                    add(fget(t) or mkf(t))
                     lt = t
                 if b != lb:
-                    line.append(bgs(b))
+                    add(bget(b) or mkb(b))
                     lb = b
-                line.append("▀")
+                add("▀")
             out.append("".join(line))
             out.append("\x1b[0m" + ("\r\n" if j < self.rows - 1 else ""))
         out.append("\x1b[?2026l")
@@ -1101,6 +1135,14 @@ ACCENTS = {  # (top, bottom) of each game's title gradient
     "PROPWASH": ((255, 224, 130), (90, 160, 230)),
     "FUSEYARD": ((255, 214, 120), (232, 92, 52)),
     "FLAGSTORM": ((140, 220, 255), (236, 72, 64)),
+    "FROSTCLAIM": ((220, 246, 255), (90, 170, 236)),
+    "SHARDWAKE": ((255, 200, 140), (120, 110, 240)),
+    "LAMPWALK": ((255, 230, 140), (236, 130, 60)),
+    "COILREEF": ((140, 255, 220), (40, 150, 200)),
+    "TAVERNBOARD": ((246, 216, 160), (176, 100, 56)),
+    "TINKERTRAP": ((236, 210, 150), (196, 120, 70)),
+    "LANDFALL": ((230, 230, 246), (150, 150, 190)),
+    "TRADEWIND": ((250, 230, 170), (60, 150, 200)),
 }
 
 

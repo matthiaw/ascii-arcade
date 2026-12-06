@@ -1,10 +1,10 @@
 # ASCII ARCADE
 
-![The ASCII ARCADE start screen: all thirty-three games playing at once](docs/screenshots/start.gif)
+![The ASCII ARCADE start screen: all forty-one games playing at once](docs/screenshots/start.gif)
 
 A little collection of games for the terminal. Start the launcher: the start screen shows all games playing at once
 (Enter starts the highlighted one, any other key opens the menu). Pick a game with the arrow keys (or its number:
-1-33, two digits typed quickly one after the other), press Enter. When the game ends you are back in the menu.
+1-41, two digits typed quickly one after the other), press Enter. When the game ends you are back in the menu.
 
 ```sh
 python3 arcade.py
@@ -72,7 +72,8 @@ pixels, see below), Q quit. No game ends on a single stray key.
 
 Every game for more than one person can also be played at several computers in the same network (LAN or WLAN):
 SKYSHOT, LIGHTKEEPER (co-op), WEFTWAR (2 to 4), PEBBLEPUTT (2 to 4), PUCKSLIDE, FLAGSTORM (2 to 4, bots fill the
-teams) and FUSEYARD (1 to 4, see [its section](#fuseyard-keys), it has Host and Join right on its title). On the title screen pick `LAN game`, type
+teams), SHARDWAKE (2 to 4, co-op or versus), COILREEF (2 to 4), TAVERNBOARD (two people, any of its four games)
+and FUSEYARD (1 to 4, see [its section](#fuseyard-keys), it has Host and Join right on its title). On the title screen pick `LAN game`, type
 your name once (it is kept for every game), then:
 
 * `Host a LAN game`: this computer runs the game. The lobby shows its address and who has joined; Enter starts as
@@ -202,6 +203,14 @@ No dependencies: Python 3 on macOS or Linux (on Windows use WSL). Best in WezTer
 | **PROPWASH** | A vertical-scrolling shooter with propeller planes: fly the Kestrel over six stages (a strait full of islands, a harbour town, the top of the cloud deck, a desert, snowy mountains, a night storm at sea) against diving fighter formations, bombers, gunboats, tanks and flak. Five gun levels, wingmen, medals that climb in value, red squadrons, a roll and bombs; a midboss and a boss of several parts in every stage. Easy / normal / hard, stage select. | 70x22+ |
 | **FUSEYARD** | Fuse-pot duels in a walled yard for 1 to 4 people: drop clay pots that burst in a cross, burn the crates and grab what they hid (more pots, longer blasts, boots, kick, a ward, the curse that jumps from tinker to tinker); the last one standing wins the round, and late in a round the walls close in. One or two players at one keyboard with the computer filling the other places (easy / normal / hard), or a LAN party: one player hosts, the others join over the LAN or WLAN. Four yards, first to 1, 2, 3 or 5. | 70x22+ |
 | **FLAGSTORM** | Capture the flag in a sci-fi arena, first person: two teams, two flags. Grab the enemy flag in their base and carry it home - a capture counts only while your own flag is at home; whoever is shot drops the flag, and touching your own dropped flag sends it home. Pulse rifle, scattergun, arc lance and plasma launcher lie around with health and armour. 1 to 4 a side against bots (easy / normal / hard), or 2 to 4 people over the LAN with bots in the empty places. Three arenas, and your own as text files (see [FLAGSTORM keys](#flagstorm-keys)). | 60x22+ |
+| **FROSTCLAIM** | Claim a frozen lake at night: skate out from the snowy shore onto the thin ice and carve a line; bring it back to solid ice and every part of the lake without a wisp in it freezes and is yours. Wisps break unfinished lines, crack runners hunt on the solid ice, thaw wisps melt it again, sparks are fast; enclose starflakes for a freeze, a bonus or a spare skater, and carve slowly for double points. Claim 75 % of each lake: a moonlit lake, an aurora fjord, a glacier at dawn and a storm reach, then round again, faster. Easy / normal / hard. | 60x22+ |
+| **SHARDWAKE** | An inertia arena shooter in a wrap-around nebula: turn, thrust and drift, crack big crystal shards into middle ones and splinters, dodge hunter kites, the mines a lodestar sows and glass leeches that drink your shield; a shield that recharges and a blink that may land you anywhere. Solo (easy / normal / hard, high scores), two at one keyboard co-op or versus (with up to two computer pilots), or 2 to 4 over the LAN, co-op or versus with computer pilots filling the empty places. | 60x22+ |
+| **LAMPWALK** | A lamplighter crosses an old harbour town at dusk to light the five lamps on the far promenade: hop over cobbled streets full of handcarts, carriages, drays and bicycles, dodge the trams, ride barges, rafts and sinking crates across the canal, cross a lock whose gates open under your feet and a swing bridge that turns away. Every lamp makes the dark town warmer; later nights bring fog, rain and ice, a nightwatchman and faster traffic. Coins, the harbour cat, oil for one crossing; one player or two racing at one keyboard, easy / normal / hard. | 60x22+ |
+| **COILREEF** | Glowing sea serpents in a coral reef at night: eat drifting plankton to grow, chase a darting shrimp, crack a pearl (four segments at once), dodge the pufferfish (three shorter) or catch a jellyfish glow to slip through your own coils. Coral, your own body or another serpent ends the swim; currents speed you up or hold you back, gaps in the rim lead through caves to the other side. Solo through eight reefs (eat enough and the gate opens), or a party of 2 to 4 at one keyboard with computer serpents (easy / normal / hard) or over the LAN. | 60x22+ |
+| **TAVERNBOARD** | Board games on a tavern table under a lantern: Turnstones (flip the stones on green baize), Draughts (English rules: compulsory and chained jumps, crowned kings), Four in a Row (an upright oak rack) and Mancala (Kalah, seeds sown one by one). Play against the computer (easy / normal / hard, a real alpha-beta search), two at one keyboard, or two people over the LAN; undo, hints, the last move marked, keys or mouse. | 60x22+ |
+| **TINKERTRAP** | A turn-based chase in a clockwork workshop at night: after every step you take, every wind-up automaton steps toward you, and two in one square (or one walking into a heap) become scrap. Stompers take two crashes, scurriers take two steps, magnets lure, pits swallow, oil slides, a pressure plate drops crates; spring jumps, a few safe steam vents per floor and a wind-down for double points. Endless (easy / normal / hard) or ten hand-made puzzle floors with undo and par from the game's own solver. Mouse or keys. | 60x22+ |
+| **LANDFALL** | Set a small descent craft down on hostile worlds: turn it, work the throttle against gravity and inertia, and land upright and slowly on a flat pad with the fuel you have. Narrow pads pay up to x5, and the camera closes in as the ground comes up. Five worlds (an airless grey moon, a windy ice moon, a red planet with dust storms, a volcanic moon with ash plumes and lava lakes, platforms above a gas giant's clouds), a campaign of 20 missions (landings, cargo runs, crew rescues, refuelling stops; three stars each for fuel, soft touchdowns and time) and endless Free Flight with three craft. Easy / normal / hard. | 60x22+ |
+| **TRADEWIND** | A trading voyage among the nine harbours of the Brightwater isles: buy salt, copper, tea, glass, spice, furs and moonsilk where they are made and sell them where they are wanted. Every sale moves the price, the tavern hears of shortages and festivals (not always truly), and sunpowder from Blackreef is contraband in Kingshaven. Voyages on an animated sea map bring storms, calms, derelicts and pirates (fight a broadside at a time, run or pay). A bank, a moneylender, a warehouse and a yard (hold, cannons, armour, sails); seasons of 60, 120 or 240 days, scored by net worth; saved when you quit. | 60x22+ |
 
 ## Screenshots
 
@@ -231,6 +240,12 @@ No dependencies: Python 3 on macOS or Linux (on Windows use WSL). Best in WezTer
 | **SOLACE** | **UNDERHOLD** | **PUCKSLIDE** |
 | <img src="docs/screenshots/propwash.png" alt="PROPWASH" width="260"> | <img src="docs/screenshots/fuseyard.png" alt="FUSEYARD" width="260"> | <img src="docs/screenshots/flagstorm.png" alt="FLAGSTORM" width="260"> |
 | **PROPWASH** | **FUSEYARD** | **FLAGSTORM** |
+| <img src="docs/screenshots/frostclaim.png" alt="FROSTCLAIM" width="260"> | <img src="docs/screenshots/shardwake.png" alt="SHARDWAKE" width="260"> | <img src="docs/screenshots/lampwalk.png" alt="LAMPWALK" width="260"> |
+| **FROSTCLAIM** | **SHARDWAKE** | **LAMPWALK** |
+| <img src="docs/screenshots/coilreef.png" alt="COILREEF" width="260"> | <img src="docs/screenshots/tavernboard.png" alt="TAVERNBOARD" width="260"> | <img src="docs/screenshots/tinkertrap.png" alt="TINKERTRAP" width="260"> |
+| **COILREEF** | **TAVERNBOARD** | **TINKERTRAP** |
+| <img src="docs/screenshots/landfall.png" alt="LANDFALL" width="260"> | <img src="docs/screenshots/tradewind.png" alt="TRADEWIND" width="260"> |  |
+| **LANDFALL** | **TRADEWIND** |  |
 
 The pictures come straight from the games' own canvases: `python3 scripts/screenshots.py` renders them again
 (needs Pillow).
@@ -902,6 +917,149 @@ rock; `.` floor, `R` / `B` the red / blue flag base (exactly one each), `r` / `b
 each), `+` health, `*` armour, `S` scattergun, `L` arc lance, `P` plasma launcher; lines starting with `;` are
 comments. Up to 80 x 80 cells; every base and spawn point must be reachable.
 
+## FROSTCLAIM keys
+
+| Key | |
+|---|---|
+| Arrows / WASD | skate (on solid ice you stop when you let go; out on the lake you keep gliding and can turn, but not turn back) |
+| `C` / Space | slow carve on / off: a claim carved entirely at slow speed counts double |
+| Enter | skip the lake's intro |
+| Esc / `P` | pause menu (`Q` there: back to the menu) |
+| `?` | help |
+
+Closing a line freezes every part of the lake without a wisp in it; a cut of 8 % or more counts double again.
+A wisp touching the unfinished line, or crossing your own line, costs a skater and melts the line. Crack runners
+(from lake 2) catch you on the solid ice, thaw wisps (lake 3) melt the ice they bounce off, sparks (lake 4) are
+fast wisps. Starflakes on the open ice: enclose one for a freeze of all wisps, 500 points per lake or a spare
+skater. A spare skater also every 25,000 points. The lake is yours at 75 %; every percent above it adds 500.
+
+## SHARDWAKE keys
+
+| Key | |
+|---|---|
+| Left / Right, A / D | turn (in a classic terminal a tap turns a little, holding spins) |
+| Up / W | thrust - the skiff keeps its speed, so brake by turning round |
+| Space / Enter | fire (at most five shots in flight) |
+| Down / S | shield: holds a little over a second, recharges by itself; shards bounce off it, and switching it on throws a leech off |
+| `E` / `B` / `0` | blink to a random place (every 5 seconds) - it may land you right next to a shard |
+| Esc / `P` | pause menu (`Q` there: back to the title) |
+| `?` | help |
+
+Two at one keyboard: left W A S D, Space fire, S shield, E blink; right arrows, Enter fire, Down shield, 0 blink.
+Big shards crack into two middle ones, those into splinters (20 / 50 / 100 points, brood shards double). Hunter
+kites (200) cross the field and fire aimed shots, a lodestar (300, three hits) sows magnetic mines (50) that creep
+after you, and from wave four on dark violet brood shards hatch glass leeches (150) that latch on and drink the
+shield before they crack the hull. Gold, green and blue motes give a spread shot, rapid fire or a full shield. An
+extra skiff every 10,000 points. Versus: first to 5, 7 or 10 kills; shards keep drifting in. LAN: 2 to 4 players,
+co-op or versus (set on the title), and the computer flies the skiff of anyone who leaves.
+
+## LAMPWALK keys
+
+| Key | |
+|---|---|
+| W A S D / arrows | hop one tile (one lamplighter: either set; two: left W A S D, right the arrow keys) |
+| Esc / `P` | pause menu (`Q` there: back to the title) |
+| `?` | help |
+
+Hop up onto one of the five lamps on the promenade to light it (a lit one cannot be lit again); light all five
+and the next night begins. The water drowns: ride barges, rafts and crates (crates and cracked ice floes wobble,
+then sink for a moment). Lock gates open under your feet, the stone piers between them hold; the swing bridge
+turns away now and then. A red light at the kerb warns of a tram. The nightwatchman stops you for a word, which
+costs oil. The oil lasts one crossing; what is left pays at the lamp. Coins +50, the cat carried to a lamp +200,
+an extra life at 5000 and every 10000 after.
+
+## COILREEF keys
+
+| Key | |
+|---|---|
+| W A S D | serpent 1 (Amber) swims; alone at the keyboard the arrows work too |
+| Arrows | serpent 2 (Jade) at one keyboard |
+| Esc / `P` | pause menu (`Q` there: back to the menu) |
+| `?` | help |
+
+A tap turns; two quick taps make two turns (they are queued). Head to head, both serpents go. In a party round
+the last serpent swimming wins; after 100 seconds the longest one does. Title settings: difficulty (solo speed
+and computer skill), players here (1 or 2), serpents (2-4), reef (rotate or one of eight), wins needed
+(1, 2, 3, 5). Over the LAN every serpent plays from its own computer; computer serpents fill the empty places,
+and anyone who leaves is taken over by the computer.
+
+## TAVERNBOARD keys
+
+| Key | |
+|---|---|
+| Arrows / WASD | move the cursor (square, column or pit) |
+| Enter / Space | play there; Draughts: pick a man, then each square it lands on (chained jumps square by square) |
+| Backspace | Draughts: put the picked man back |
+| `1` - `7` | Four in a Row: drop in that column |
+| `1` - `6` | Mancala: sow that pit (left to right) |
+| Mouse | point and click a square, a column or a pit |
+| `H` | hint: the computer suggests a move |
+| `U` | undo your last move (also after the game ends; not over the LAN) |
+| `N` `N` | new game (press twice) |
+| Esc / `P` | pause menu (`Q` there: back to the menu) |
+| `?` | help |
+
+On the title, Left / Right sets the opponent (computer easy / normal / hard, two players) and who moves first
+(first, second, take turns). The LAN game plays the game last highlighted on the title; the host moves first, and
+a guest who leaves is replaced by the normal computer. The guest plays with the keys (the mouse works on the
+host). Records count wins against the computer per game and level, never in auto mode or over the LAN.
+
+## TINKERTRAP keys
+
+| Key | |
+|---|---|
+| Arrows / `W` `A` `D` `X` | step |
+| `Q` `E` `Z` `C` | step diagonally (or the number pad, 1-9) |
+| `S` / Space / `.` / `5` | wait a turn |
+| Mouse | click a square next to the tinker (her own square: wait) |
+| `T` | spring jump: somewhere at random (risky, any number) |
+| `F` | steam vent: a square no automaton reaches next turn (3 / 2 / 1 per floor; unused ones score) |
+| `B` | wind-down: wait until the floor is clear; every automaton scrapped meanwhile scores double |
+| `H` | threat aid on / off: deadly squares around you turn red, safe ones get a green mark |
+| `U` / `R` | undo / restart (puzzle floors only) |
+| Esc / `P` | pause menu (`Q` there: back to the title) |
+| `?` | help |
+
+Q is a diagonal step during play; Esc opens the pause menu, where Q quits. Puzzle floors allow no jumps, vents or
+wind-down; their par is the shortest solution found by a breadth-first solver (the self-test checks every floor).
+
+## LANDFALL keys
+
+| Key | |
+|---|---|
+| Left / Right, A / D | turn the craft (held: smoothly; classic terminal: 7.5° per press) |
+| Up / Down, W / S | throttle up / down (classic: 5 % per press) |
+| Space | full thrust while held (classic: a short burst per press) |
+| `X` | engine off |
+| `L` | level the craft (upright) |
+| Esc / `P` | pause menu (`Q` there: back to the title) |
+| `?` | help |
+
+The bottom bar shows altitude, vertical and sideways speed, tilt, throttle, fuel and wind. Speed and tilt turn
+amber, then red, as they near the touchdown limits for the difficulty (normal: 2.2 m/s down, 1.3 m/s sideways,
+10°). The engine cuts at touchdown; throttle up to take off again. Cargo and crew make the craft heavier.
+Off-screen targets are shown at the edge with their distance. Lava and the cloud deck destroy the craft; landing
+on flat rock outside a pad is allowed but scores nothing.
+
+## TRADEWIND keys
+
+| Key | |
+|---|---|
+| `1`-`6` / Tab | the counters: market, stores (warehouse, Kingshaven), bank, yard, tavern, sail |
+| Up / Down | choose a line |
+| Right / Left | buy / sell one (stores: put in / take out) |
+| `B` / `X` | buy as many as fit / sell all of it (stores: all in / all out) |
+| Enter | a quantity: type digits, `A` all, Up/Down ±1, PgUp/PgDn ±10, Tab buy/sell; on Sail: set sail |
+| Mouse | click a counter or a line, click it again for Enter |
+| Enter (at sea) | hurry the days along |
+| `1` `2` `3` (a fight) | fire a broadside, run for it, pay them off (or Up/Down + Enter) |
+| Esc / `P` | menu (`Q` there saves the voyage and quits; Continue on the title) |
+| `?` | help |
+
+Prices drift back to normal day by day; your own trading moves them. The Best known column shows the best price you
+have seen elsewhere, and it fades towards normal as it ages. Debt costs 1 % a day, also at sea. Wages are paid every
+day. The season ends on its last day: everything aboard is sold where you are and your net worth is the score.
+
 ## Versions and releases
 
 Versioning is automatic: every push to `main` that changes the games becomes a release
@@ -932,7 +1090,7 @@ change and share the games freely, as long as the copyright notice stays in.
 | `arcadekit.py` | shared toolkit: raw terminal input (with held keys via the kitty keyboard protocol, and the mouse), half-block pixel canvas with the ASCII views, block font, high scores |
 | `arcadesound.py` | the sound engine: synthesized effects, played without waiting |
 | `arcadenet.py` | LAN play: the host's server, the beacon that finds games, the lobby and join screens, pictures and keys over the wire |
-| `stackfall.py`, `depthwell.py`, `deepcall.py`, `lightkeeper.py`, `skyshot.py`, `nightdrive.py`, `orbital.py`, `leafling.py`, `glimmer.py`, `sporefield.py`, `scaffold.py`, `voidlance.py`, `heathshot.py`, `breakroom.py`, `spanwork.py`, `solace.py`, `underhold.py`, `puckslide.py`, `propwash.py`, `fuseyard.py`, `flagstorm.py` | the games written for the arcade (use `arcadekit.py`) |
+| `stackfall.py`, `depthwell.py`, `deepcall.py`, `lightkeeper.py`, `skyshot.py`, `nightdrive.py`, `orbital.py`, `leafling.py`, `glimmer.py`, `sporefield.py`, `scaffold.py`, `voidlance.py`, `heathshot.py`, `breakroom.py`, `spanwork.py`, `solace.py`, `underhold.py`, `puckslide.py`, `propwash.py`, `fuseyard.py`, `flagstorm.py`, `frostclaim.py`, `shardwake.py`, `lampwalk.py`, `coilreef.py`, `tavernboard.py`, `tinkertrap.py`, `landfall.py`, `tradewind.py` | the games written for the arcade (use `arcadekit.py`) |
 | `hoverdrift.py`, `emberfall.py`, `blockfire.py` | HOVERDRIFT, EMBERFALL and BLOCKFIRE (they run on their own and do not need `arcadekit.py`) |
 | `extras/emberfall-art/` | the source images and tools behind EMBERFALL's pictures (not in the Homebrew package) |
 | `VERSION` | the current version (written by the release workflow) |

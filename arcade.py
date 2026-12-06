@@ -152,6 +152,38 @@ GAMES = [
          info=["First person, two teams, two flags: grab theirs,", "bring it home. Four weapons, bots on three",
                "levels, three arenas plus your own map files."],
          keys="WASD move   arrows/mouse turn   Space fire   1-4 weapon", size=(60, 22), score="flagstorm"),
+    dict(file="frostclaim.py", name="FROSTCLAIM", tag="carve a frozen lake, claim the ice",
+         info=["Skate out on the thin ice and carve a line;", "close it and every wisp-free part freezes.",
+               "Runners, thaw wisps, sparks; claim 75 %."],
+         keys="arrows skate   C/Space slow carve   Esc pause", size=(60, 22), score="frostclaim"),
+    dict(file="shardwake.py", name="SHARDWAKE", tag="a skiff in a drifting field of crystal shards",
+         info=["Turn, thrust, drift: shards crack in two, the", "field wraps. Kites, mines, glass leeches, a",
+               "shield and a blink. Solo, two, or LAN 2-4."],
+         keys="arrows turn/thrust   Space fire   Down shield   B blink", size=(60, 22), score="shardwake"),
+    dict(file="lampwalk.py", name="LAMPWALK", tag="light the harbour town's lamps at dusk",
+         info=["Hop a lamplighter across streets, tram lines", "and a canal of barges, locks and a swing",
+               "bridge to five lamps. Fog, rain, ice; two race."],
+         keys="WASD / arrows hop   Esc pause   ? help", size=(60, 22), score="lampwalk"),
+    dict(file="coilreef.py", name="COILREEF", tag="glowing sea serpents in a reef at night",
+         info=["Eat plankton, grow, never bite a coil: pearls,", "shrimp, puffers, jelly glow, currents, caves.",
+               "Solo reefs, party, 2-4 over the LAN."],
+         keys="WASD / arrows swim   Esc pause   ? help", size=(60, 22), score="coilreef"),
+    dict(file="tavernboard.py", name="TAVERNBOARD", tag="board games on a tavern table",
+         info=["Turnstones, Draughts, Four in a Row, Mancala:", "against the computer (3 levels), two at one",
+               "keyboard or over the LAN. Undo, hints, mouse."],
+         keys="arrows move   Enter play   H hint   U undo", size=(60, 22), score="tavernboard"),
+    dict(file="tinkertrap.py", name="TINKERTRAP", tag="lead the clockwork into each other",
+         info=["Every automaton steps toward you each turn;", "two in one square make scrap. Stompers, mice,",
+               "pits, oil, magnets, crates; ten puzzle floors."],
+         keys="arrows/QWEADZXC step   S wait   T jump   F vent   B wind", size=(60, 22), score="tinkertrap"),
+    dict(file="landfall.py", name="LANDFALL", tag="set a lander down on hostile worlds",
+         info=["Turn, throttle, mind the fuel: land upright", "and slow on a pad. Five worlds: wind, dust",
+               "storms, ash plumes, lava, cloud platforms."],
+         keys="Left/Right turn   Up/Down throttle   Space thrust", size=(60, 22), score="landfall"),
+    dict(file="tradewind.py", name="TRADEWIND", tag="a merchant's season among nine harbours",
+         info=["Buy cheap, sell dear: salt, tea, glass, furs,", "spice, moonsilk. Storms, pirates, rumours,",
+               "a bank, a yard. Your worth at the end counts."],
+         keys="1-6 counters   Right/Left buy/sell   Enter amount", size=(60, 22), score="tradewind"),
 ]
 GENRE = {"hoverdrift.py": "flight", "emberfall.py": "role-playing", "blockfire.py": "shooter", "deepcall.py": "exploration",
          "lightkeeper.py": "action", "skyshot.py": "artillery", "nightdrive.py": "racing", "orbital.py": "puzzle",
@@ -163,7 +195,9 @@ GENRE = {"hoverdrift.py": "flight", "emberfall.py": "role-playing", "blockfire.p
          "breakroom.py": "rage room", "spanwork.py": "bridge builder",
          "solace.py": "patience", "underhold.py": "roguelike", "puckslide.py": "air hockey",
          "propwash.py": "vertical shooter", "fuseyard.py": "maze duel",
-         "flagstorm.py": "arena shooter"}
+         "flagstorm.py": "arena shooter", "frostclaim.py": "territory claim", "shardwake.py": "inertia shooter",
+         "coilreef.py": "snake duel", "lampwalk.py": "lane crossing", "tavernboard.py": "board games", "tinkertrap.py": "chase puzzle", "landfall.py": "lander",
+         "tradewind.py": "trading voyage"}
 HIDDEN = set(load_settings().get("hidden", []))     # files of games the player took off the list
 
 
@@ -467,7 +501,10 @@ THUMBS = {"nightdrive.py": thumb_night, "orbital.py": thumb_orbital, "leafling.p
           "spanwork.py": thumb_demo("spanwork"), "solace.py": thumb_demo("solace"),
           "underhold.py": thumb_demo("underhold"), "puckslide.py": thumb_demo("puckslide"),
           "propwash.py": thumb_demo("propwash"), "fuseyard.py": thumb_demo("fuseyard"),
-          "flagstorm.py": thumb_demo("flagstorm")}
+          "flagstorm.py": thumb_demo("flagstorm"), "frostclaim.py": thumb_demo("frostclaim"),
+          "shardwake.py": thumb_demo("shardwake"), "coilreef.py": thumb_demo("coilreef"), "lampwalk.py": thumb_demo("lampwalk"),
+          "tavernboard.py": thumb_demo("tavernboard"), "tinkertrap.py": thumb_demo("tinkertrap"), "landfall.py": thumb_demo("landfall"),
+          "tradewind.py": thumb_demo("tradewind")}
 
 
 
@@ -505,6 +542,28 @@ def record_line(g):
         times = {k[:-5]: v for k, v in rec.items() if k.endswith(" time")}
         best = ", ".join("%s %d:%02d" % (k, v // 60, v % 60) for k, v in sorted(times.items())[:3])
         return "best: %d games won%s" % (wins, (", " + best) if best else "")
+    if g["score"] == "tinkertrap":
+        parts = ["%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec]
+        parts.append("puzzles %d of 10 (%d at par)" % (bin(rec.get("floors", 0)).count("1"), bin(rec.get("par", 0)).count("1")))
+        return "best: " + ", ".join(parts)
+    if g["score"] == "landfall":
+        free = ", ".join("%s %d" % (d, rec["free " + d]) for d in ("easy", "normal", "hard") if "free " + d in rec)
+        return "best: %d of 20 missions, %d stars%s" % (rec.get("missions", 0), rec.get("stars", 0),
+                                                       (", free flight " + free) if free else "")
+    if g["score"] == "tradewind":
+        return "best worth: " + ", ".join("%s %s" % (k, "{:,}".format(rec[k])) for k in ("60 days", "120 days", "240 days")
+                                          if k in rec)
+    if g["score"] == "lampwalk":
+        parts = ["%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec]
+        return "best: " + ", ".join(parts) + (", furthest night %d" % rec["night"] if "night" in rec else "")
+    if g["score"] == "coilreef":
+        parts = ["%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec]
+        wins = sum(v for k, v in rec.items() if k.startswith("wins "))
+        return "best: " + ", ".join(parts) + (("   party wins: %d" % wins) if wins else "")
+    if g["score"] == "tavernboard":
+        names = (("turn", "Turnstones"), ("draughts", "Draughts"), ("four", "Four"), ("mancala", "Mancala"))
+        return "wins vs computer: " + ", ".join("%s %d" % (n, sum(rec.get("%s %s" % (k, d), 0) for d in ("easy", "normal", "hard")))
+                                                for k, n in names)
     if g["score"] == "flagstorm":
         return "wins vs bots: " + ", ".join("%s %d" % (d, rec[d]) for d in ("easy", "normal", "hard") if d in rec)
     if g["score"] == "puckslide":

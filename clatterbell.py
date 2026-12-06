@@ -2334,7 +2334,7 @@ def draw_flipper(v, g, f):
             rad = f.r1 + (f.r2 - f.r1) * t
             if d > rad + aa * 0.5:
                 continue
-            up = -(ex * 0.45 + ey * 0.8) / max(0.2, rad)
+            up = clamp(-(ex * 0.45 + ey * 0.8) / max(0.2, rad), -1.0, 1.0)   # (the soft rim lies a little outside)
             if d > rad - edge and v.s >= 1.5:
                 c = mix(rub, WHITE, max(0.0, up) * 0.35)
             else:
